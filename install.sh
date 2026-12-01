@@ -202,35 +202,19 @@ install_claude_md() {
 }
 
 build_agent_instructions() {
-    local target="$1"
     local staging_dir
     staging_dir="$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-ai-agents.XXXXXX")"
-    info "generating flattened $target instructions"
-    if ! HOME="$staging_dir" python3 "$REPO_ROOT/scripts/build-agents-md.py" --target "$target"; then
+    info "generating flattened Codex instructions"
+    if ! HOME="$staging_dir" python3 "$REPO_ROOT/scripts/build-agents-md.py"; then
         rm -rf "$staging_dir"
         return 1
     fi
 
-    case "$target" in
-        all)
-            prepare_generated "$AGENTS_DIR/AGENTS.md" "$AGENTS_DIR" "$AGENTS_BACKUP_DIR"
-            prepare_generated "$CODEX_DIR/AGENTS.md" "$CODEX_DIR" "$CODEX_BACKUP_DIR"
-            mkdir -p "$AGENTS_DIR" "$CODEX_DIR"
-            mv "$staging_dir/.agents/AGENTS.md" "$AGENTS_DIR/AGENTS.md"
-            mv "$staging_dir/.codex/AGENTS.md" "$CODEX_DIR/AGENTS.md"
-            ;;
-        posthog-code)
-            prepare_generated "$AGENTS_DIR/AGENTS.md" "$AGENTS_DIR" "$AGENTS_BACKUP_DIR"
-            mkdir -p "$AGENTS_DIR"
-            mv "$staging_dir/.agents/AGENTS.md" "$AGENTS_DIR/AGENTS.md"
-            ;;
-        codex)
-            prepare_generated "$CODEX_DIR/AGENTS.md" "$CODEX_DIR" "$CODEX_BACKUP_DIR"
-            mkdir -p "$CODEX_DIR"
-            mv "$staging_dir/.codex/AGENTS.md" "$CODEX_DIR/AGENTS.md"
-            ;;
-    esac
+    prepare_generated "$CODEX_DIR/AGENTS.md" "$CODEX_DIR" "$CODEX_BACKUP_DIR"
+    mkdir -p "$CODEX_DIR"
+    mv "$staging_dir/.codex/AGENTS.md" "$CODEX_DIR/AGENTS.md"
     rm -rf "$staging_dir"
+    remove_generated "$AGENTS_DIR/AGENTS.md"
 }
 
 install_commands() {
@@ -640,13 +624,7 @@ if [ "$INSTALL_CODEX_CONFIG" = true ]; then install_codex_config; fi
 if [ "$INSTALL_CODEX_SKILLS" = true ]; then install_codex_skills; fi
 if [ "$INSTALL_CODEX_HOOKS" = true ]; then install_codex_hooks; fi
 
-if [ "$INSTALL_CLAUDE_MD" = true ] && [ "$INSTALL_CODEX_INSTRUCTIONS" = true ]; then
-    build_agent_instructions all
-elif [ "$INSTALL_CLAUDE_MD" = true ]; then
-    build_agent_instructions posthog-code
-elif [ "$INSTALL_CODEX_INSTRUCTIONS" = true ]; then
-    build_agent_instructions codex
-fi
+if [ "$INSTALL_CODEX_INSTRUCTIONS" = true ]; then build_agent_instructions; fi
 
 for backup_dir in "$CLAUDE_BACKUP_DIR" "$CODEX_BACKUP_DIR" "$AGENTS_BACKUP_DIR"; do
     [ -d "$backup_dir" ] && info "backups saved to $backup_dir"

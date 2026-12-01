@@ -1,6 +1,6 @@
 # Rule rationale
 
-The incidents, case studies, and extra examples behind the rules in `claude/`. Nothing loads this file into an agent's context. The rules carry only what an agent needs to act, which keeps PostHog Code's flattened copy under its 20k-character cap. When a new rule comes out of an incident, the story goes here.
+The incidents, case studies, and extra examples behind the rules in `claude/`. Nothing loads this file into an agent's context. The rules carry only what an agent needs to act, so the stories don't cost context in every session. When a new rule comes out of an incident, the story goes here.
 
 ## Engineering
 

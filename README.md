@@ -21,8 +21,6 @@ claude/
   posthog/         PostHog-monorepo-only rules, loaded by hook inside a checkout
     hogli.md       hogli command routing, PATH shim, pre-push checks, Metabase
     stack.md       sandboxes, devboxes, Django migrations, Kea
-posthog-code/
-  AGENTS.md        PostHog Code root; imports the shared rules in priority order
 docs/
   rule-rationale.md  incident stories behind the rules; nothing loads it
 commands/          slash commands (/review-pr, /babysit-pr, /save-context, …)
@@ -45,8 +43,8 @@ bin/               PATH shims (symlinked into ~/.local/bin/)
   hogli            resolves hogli from the nearest hogli.yaml, so agent shells and
                    the PostHog pre-push hook can find it outside an activated venv
 scripts/
-  safety-scan.sh       checks instruction size caps and greps for secrets before you commit
-  build-agents-md.py   flattens imports for PostHog Code and Codex; `--check` only measures
+  safety-scan.sh       checks the Codex instruction size cap and greps for secrets before you commit
+  build-agents-md.py   flattens imports for Codex; `--check` only measures
   require-repo-instructions.py  first-edit gate and PostHog rule injection (Claude Code hooks)
   update-codex-config.py  safely merges only the settings this repo owns
 install.sh         installs both clients; bootstraps the standalone Codex runtime,
@@ -71,23 +69,18 @@ preserving its model, MCP, plugin, trusted-project, and other machine-local
 settings. The result is loaded with Codex's strict config validation. Re-run
 after pulling updates; the operation is idempotent.
 
-Each install regenerates two flattened files because neither destination
-expands these repo-local `@` imports: `~/.agents/AGENTS.md` for PostHog Code
-(root `posthog-code/AGENTS.md`) and `~/.codex/AGENTS.md` for Codex (root
-`codex/AGENTS.md`). Codex shares the compatible engineering, Slack, git,
-PostHog, secrets, disagreement, briefing, workspace, and readable-output rules,
-with Codex-native delegation guidance substituted for Claude's. Rerun the
-installer after editing anything under `claude/`, or both copies go stale.
+Each install regenerates `~/.codex/AGENTS.md` from the root `codex/AGENTS.md`,
+because Codex does not expand these repo-local `@` imports. Codex shares the
+compatible engineering, Slack, git, PostHog, secrets, disagreement, briefing,
+workspace, and readable-output rules, with Codex-native delegation guidance
+substituted for Claude's. Rerun the installer after editing anything under
+`claude/`, or the Codex copy goes stale.
 
-**Import order is priority order for PostHog Code.** Its cloud personalization
-sync truncates content after 20k characters, so hard rules (`slack.md`,
-`secrets-mgmt.md`) are imported first, and laptop-only files
-(`git-checkouts.md`, `workspace.md`, `session-briefings.md`, `aws-access.md`)
-stay out of its root.
-`build-agents-md.py` warns at 18k and names the sections that PostHog Code would
-drop, and `safety-scan.sh` fails once any flattened file passes its cap. Codex
-uses the separate byte limit in `codex/config.toml`. A new file under `claude/`
-needs an import in each root that should carry it.
+Codex reads at most the byte limit set in `codex/config.toml`.
+`build-agents-md.py` warns near that limit and names the sections Codex would
+drop, and `safety-scan.sh` fails once the flattened file passes it. A new file
+under `claude/` needs an import in `CLAUDE.md` and, if Codex should carry it,
+in `codex/AGENTS.md`.
 
 **PostHog-monorepo rules stay out of the global import list.** Claude Code
 loads `claude/posthog/` through `scripts/require-repo-instructions.py`, wired in

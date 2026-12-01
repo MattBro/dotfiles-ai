@@ -1,14 +1,8 @@
 #!/usr/bin/env python3
-"""Flatten personal instruction trees for PostHog Code and Codex.
+"""Flatten the personal instruction tree for Codex.
 
-PostHog Code's Personalization sync reads the first non-empty of
-~/.agents/AGENTS.md, ~/.codex/AGENTS.md, ~/.claude/AGENTS.md, ~/.claude/CLAUDE.md
-with a plain readFile: no @-import expansion, and it truncates at 20k chars. The
-repo's CLAUDE.md is a thin stub of @-imports, so without this the sync ships the
-stub and none of the real rules. Codex also needs a real ~/.codex/AGENTS.md;
-unlike Claude Code, it does not expand @-imports. Generate both from the same
-shared rules, each through its own root that picks and orders what that client
-needs.
+Unlike Claude Code, Codex does not expand @-imports, so ~/.codex/AGENTS.md has to
+be generated from codex/AGENTS.md, which picks and orders the shared rules.
 """
 
 import argparse
@@ -17,24 +11,14 @@ import re
 import sys
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUTPUTS = (
-    {
-        "source": os.path.join(REPO_ROOT, "posthog-code/AGENTS.md"),
-        "output": os.path.expanduser("~/.agents/AGENTS.md"),
-        "cap": 20_000,
-        "warn_at": 18_000,
-        "unit": "characters",
-        "consumer": "PostHog Code",
-    },
-    {
-        "source": os.path.join(REPO_ROOT, "codex/AGENTS.md"),
-        "output": os.path.expanduser("~/.codex/AGENTS.md"),
-        "cap": 65_536,
-        "warn_at": 60_000,
-        "unit": "bytes",
-        "consumer": "Codex",
-    },
-)
+SPEC = {
+    "source": os.path.join(REPO_ROOT, "codex/AGENTS.md"),
+    "output": os.path.expanduser("~/.codex/AGENTS.md"),
+    "cap": 65_536,
+    "warn_at": 60_000,
+    "unit": "bytes",
+    "consumer": "Codex",
+}
 
 IMPORT_RE = re.compile(r"^@(\S+)\s*$")
 
@@ -135,31 +119,19 @@ def generate(spec):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--target",
-        choices=("all", "posthog-code", "codex"),
-        default="all",
-    )
-    parser.add_argument(
         "--check",
         action="store_true",
-        help="report sizes without writing; exit 1 when an output exceeds its cap",
+        help="report the size without writing; exit 1 when the output exceeds its cap",
     )
     args = parser.parse_args()
 
-    all_within_caps = True
-    for index, spec in enumerate(OUTPUTS):
-        if args.target == "posthog-code" and index != 0:
-            continue
-        if args.target == "codex" and index != 1:
-            continue
-        if not args.check:
-            generate(spec)
-            continue
-        content = render(spec)
-        size = content_size(content, spec["unit"])
-        print(f"{spec['consumer']}: {size} of {spec['cap']} {spec['unit']}")
-        all_within_caps = within_cap(spec, content) and all_within_caps
-    return 0 if all_within_caps else 1
+    if not args.check:
+        generate(SPEC)
+        return 0
+    content = render(SPEC)
+    size = content_size(content, SPEC["unit"])
+    print(f"{SPEC['consumer']}: {size} of {SPEC['cap']} {SPEC['unit']}")
+    return 0 if within_cap(SPEC, content) else 1
 
 
 if __name__ == "__main__":
