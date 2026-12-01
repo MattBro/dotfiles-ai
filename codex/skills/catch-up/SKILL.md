@@ -1,6 +1,6 @@
 ---
 name: catch-up
-description: Brief the user on a session's goal, progress, decisions, and current needs as if they remember nothing.
+description: Brief the user on the whole session as if they remember nothing - asks first, under 200 words. Not for a question about one item, a go-ahead, an instruction, or a background-task notice.
 ---
 
 Resolve this `SKILL.md` file to its real path and use its parent directory as
