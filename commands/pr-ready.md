@@ -234,7 +234,7 @@ gh api --paginate repos/ORG/REPO/pulls/NUMBER/reviews
 gh api --paginate repos/ORG/REPO/issues/NUMBER/comments
 ```
 
-Fix each finding that holds up, then reply without asking: what was fixed, linking the commit once it is on the remote, or why the suggestion was declined, with the evidence. Reply to an inline comment in its thread with `gh api repos/ORG/REPO/pulls/NUMBER/comments/COMMENT_ID/replies -f body='...'`. Answer the findings with no thread in one PR conversation comment (`gh pr comment NUMBER`) that links each one. Skip summaries and status notes that add no finding of their own.
+Fix each finding that holds up, then reply without asking: what was fixed, linking the commit once it is on the remote, or why the suggestion was declined, with the evidence. Reply to an inline comment in its thread with `gh api repos/ORG/REPO/pulls/NUMBER/comments/COMMENT_ID/replies -f body='...'`. Answer the findings with no thread in one PR conversation comment (`gh pr comment NUMBER`), quoting and linking each one above its answer (see `claude/git-workflow.md` → Replying to PR comments). Skip summaries and status notes that add no finding of their own.
 
 Hold a reply when it needs Matt's call: it makes a product or policy decision, changes the PR's scope, commits Matt to future work, disagrees with a position a human reviewer took, or answers a security-sensitive finding. Draft those and list them in the report.
 

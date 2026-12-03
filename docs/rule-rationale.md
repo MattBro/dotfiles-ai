@@ -46,6 +46,7 @@ Planning built on wrong time estimates (sequencing, parallelism, "is this worth 
 - Size budgets exist to stop size degrading in tiny increments; bumping the limit whenever it trips defeats the check.
 - Separate commits show the evolution of a change, for example `fix: use line item periods for invoices` followed by `refactor: extract _get_billing_period helper`.
 - A fresh read before posting a PR comment matters because a colleague may have said the same thing while the agent was working, and a duplicate is noise on a PR other people are reading.
+- Replies to conversation comments and review bodies were going up with no quote and usually no tag, and some had to be fixed by hand. GitHub threads only inline review comments, and the tone rules ("Done.", don't restate the reviewer) assumed a thread was there.
 
 ## hogli in personal repos
 

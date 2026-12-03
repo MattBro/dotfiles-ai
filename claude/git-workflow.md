@@ -42,3 +42,20 @@ Every `posthog/posthog` PR merges through the Trunk merge queue, not `gh pr merg
 - Titles use Conventional Commits with a **lowercase** type: `feat|fix|refactor|perf|test|docs|style|build|ci|chore|revert: Description`.
 - When addressing a specific review comment, add that person as a reviewer, subject to the personal-project reviewer restriction above.
 - PostHog monorepo PR descriptions come from the repo's `writing-pr-descriptions` skill, with no extra style pass or word cap. Elsewhere, fill the PR template plainly. Keep the description in sync with the code on every push.
+
+## Replying to PR comments
+
+Only inline review comments have threads.
+
+- **Inline comment:** reply in its thread with `gh api repos/OWNER/REPO/pulls/NUMBER/comments/COMMENT_ID/replies -f body='...'`.
+- **Conversation comment or review body:** there is no thread. Post with `gh pr comment`, and write the context into the body, since nothing else ties your reply to what it answers:
+
+  ```markdown
+  @author
+  > the lines being answered
+
+  The reply.
+  ```
+
+  Keep the blank line after the quote, or the reply renders inside it. Quote only as much as it takes for the exchange to read on its own, and drop the `@` from names inside the quote so only the first line pings anyone. For a bot, replace the `@author` line with a link to its comment, since a mention can set it off again.
+- Show me a reply for approval as the full body, tag and quote included.

@@ -125,15 +125,17 @@ GH_USER=$(gh api user --jq .login)
 
    ### Review comments
 
-   - Fetch reviews: `gh api repos/<owner>/<repo>/pulls/<number>/reviews`
-   - Fetch review comments: `gh api repos/<owner>/<repo>/pulls/<number>/comments`
+   - Fetch reviews: `gh api --paginate repos/<owner>/<repo>/pulls/<number>/reviews`
+   - Fetch review comments: `gh api --paginate repos/<owner>/<repo>/pulls/<number>/comments`
+   - Fetch conversation comments: `gh api --paginate repos/<owner>/<repo>/issues/<number>/comments`
    - Look at ALL comments (both human and bot reviewers like greptile-apps, graphite-app) that `@$GH_USER` hasn't replied to yet
+   - A review body or conversation comment has no thread: it counts as replied to once a later `@$GH_USER` comment addresses it. Skip anything that asks for nothing, such as status notes, bot recaps, and banter
 
 3. For each unresolved comment, decide what to do as described below.
 
 ## Deciding what to do with a comment
 
-For each unresolved review comment, spawn one agent (in parallel across comments) that reads the comment and the surrounding code and proposes a fix that answers three questions:
+For each unresolved comment, spawn one agent (in parallel across comments) that reads the comment and the surrounding code and proposes a fix that answers three questions:
 
 - What is the simplest change that addresses the comment?
 - What is the reviewer concerned about, and does the fix cover any deeper issue they are hinting at?
@@ -213,7 +215,7 @@ If nothing needs attention (CI green, no unresolved comments), stay silent — d
 After each pass, check if the PR is fully healthy:
 
 - CI: all checks passing (not `in_progress`, not failing)
-- Comments: no unresolved review comments from humans or bots that `@$GH_USER` hasn't replied to
+- Comments: no unresolved comments (inline, review body, or conversation) from humans or bots that `@$GH_USER` hasn't replied to
 - Merge conflicts: `mergeStateStatus` is not `DIRTY`
 - Merge queue (PostHog/posthog): if the PR is queued, it merged or Trunk's drop was reported; a queued PR is not done until one of those happens
 
@@ -235,6 +237,7 @@ Only end your turn when the PR is fully healthy or you have a genuine escalation
 
 - Always work in the PR branch's worktree, never the main checkout (this also enables parallel `/babysit-prs`)
 - Follow `CLAUDE.md` commit and code style guidelines (no unnecessary comments, conventional commits, etc.)
+- Format every reply, posted or drafted, per `claude/git-workflow.md` → Replying to PR comments. The opening tag or link and the quote on a threadless reply don't count against the length limits below
 - For **bot reviewer comments**: Post replies directly to GitHub unless the reply needs the user's call (the test is in `/pr-ready`). Reply in the comment's thread with `gh api repos/<owner>/<repo>/pulls/<number>/comments/<comment_id>/replies`, or in the PR conversation when the finding has no thread. Keep replies short: say what was done, or why the suggestion was skipped, with the evidence. Draft the replies that need the user's call and include them in the Slack notification; leave the rest out of it unless the action is non-obvious.
 - For **human reviewer comments**:
   - **Straightforward / simple** (you made a clear fix like "added X", "fixed import", "switched to Y"): Post a short reply directly to GitHub. One sentence max — just state what was done.
@@ -244,7 +247,7 @@ Only end your turn when the PR is fully healthy or you have a genuine escalation
 - After drafting each suggested reply, spawn a separate agent to review it for AI-sounding language. The reviewer agent should:
   - Flag phrases that sound like AI ("Great catch!", "I've updated the code to...", "This ensures that...", "As suggested, I've...", "I appreciate the feedback")
   - **Never use em dashes** in replies. Use hyphens (-) or restructure the sentence
-  - Flag unnecessary hedging, over-explaining, or restating the reviewer's comment back at them
+  - Flag unnecessary hedging, over-explaining, or restating the reviewer's comment back at them. The opening tag or link and the `>` quote on a threadless reply are not restating: keep them, and leave the quoted words as written
   - Check that it sounds like a real dev dashing off a quick reply, not a polished AI response
   - Rewrite if needed — aim for casual, terse, matter-of-fact tone
   - Examples of good replies: "Done.", "Switched to subscription metadata.", "Returns 409 now if there are unpaid invoices.", "Keeping them separate, the test names document the scenarios."
