@@ -5,8 +5,9 @@
 set -uo pipefail
 
 TRIGGER_GB="${DISK_GUARD_TRIGGER_GB:-40}"
-ALERT_GB="${DISK_GUARD_ALERT_GB:-25}"
-COOLDOWN_MIN="${DISK_GUARD_COOLDOWN_MIN:-360}"
+DEEP_GB="${DISK_GUARD_DEEP_GB:-30}"
+CRITICAL_GB="${DISK_GUARD_CRITICAL_GB:-15}"
+COOLDOWN_MIN="${DISK_GUARD_COOLDOWN_MIN:-180}"
 STATE_DIR="${DISK_GUARD_STATE_DIR:-$HOME/.local/state/disk-guard}"
 POSTHOG_REPO="$HOME/dev/posthog"
 
@@ -15,6 +16,7 @@ export PATH="$HOME/.local/bin:${nvm_bin:+$nvm_bin:}/opt/homebrew/bin:/usr/local/
 cd "$HOME" || exit 1
 
 free_mb() { df -m /System/Volumes/Data | awk 'NR==2 {print $4}'; }
+free_gb() { echo $(( $(free_mb) / 1024 )); }
 log() { printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*"; }
 
 run_step() {
@@ -34,12 +36,16 @@ remove_update_installers() {
     find "$HOME/Library/Caches" -maxdepth 1 -name '*ShipIt*' -exec rm -rf {} +
 }
 
-strip_idle_worktree_deps() (
-    cd "$POSTHOG_REPO" && hogli worktrees:clean --before 1w --mode deps,build --yes
+# hogli skips worktrees with uncommitted or unpushed work, a process cwd, or
+# recent session activity. --mode full ignores ~/dev/posthog-* unless "other" is named.
+clean_worktrees() (
+    cd "$POSTHOG_REPO" && hogli worktrees:clean \
+        --source claude --source claude-scratchpad --source codex \
+        --source posthog-code --source phw --source other \
+        --orphans no --keep-boxes --yes "$@"
 )
 
-free_gb=$(( $(free_mb) / 1024 ))
-[ "$free_gb" -lt "$TRIGGER_GB" ] || exit 0
+[ "$(free_gb)" -lt "$TRIGGER_GB" ] || exit 0
 
 mkdir -p "$STATE_DIR"
 stamp="$STATE_DIR/last-run"
@@ -50,16 +56,20 @@ shlock -p $$ -f "$lock" || exit 0
 trap 'rm -f "$lock"' EXIT
 touch "$stamp"
 
-log "start: $free_gb GB free, trigger $TRIGGER_GB GB"
+log "start: $(free_gb) GB free"
 run_step "app update installers" remove_update_installers
 run_step "brew cleanup" brew cleanup -s
 run_step "uv cache prune" uv cache prune
 run_step "nix gc" nix-collect-garbage -d
-[ -d "$POSTHOG_REPO" ] && run_step "idle worktree deps" strip_idle_worktree_deps
-run_step "pnpm store prune" pnpm store prune
-
-after_gb=$(( $(free_mb) / 1024 ))
-log "done: $after_gb GB free"
-if [ "$after_gb" -lt "$ALERT_GB" ]; then
-    osascript -e "display notification \"$after_gb GB free after automatic cleanup. Ask Claude to run /disk-cleanup.\" with title \"Disk space low\"" >/dev/null 2>&1
+if [ -d "$POSTHOG_REPO" ]; then
+    run_step "worktree deps idle 1w" clean_worktrees --before 1w --mode deps,build
+    if [ "$(free_gb)" -lt "$DEEP_GB" ]; then
+        run_step "worktrees idle 3d" clean_worktrees --before 3d --mode full
+        run_step "worktree deps idle 2d" clean_worktrees --before 2d --mode deps,build
+    fi
+    if [ "$(free_gb)" -lt "$CRITICAL_GB" ]; then
+        run_step "worktree deps idle 12h" clean_worktrees --before 12h --mode deps,build
+    fi
 fi
+run_step "pnpm store prune" pnpm store prune
+log "done: $(free_gb) GB free"

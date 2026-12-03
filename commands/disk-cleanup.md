@@ -15,7 +15,7 @@ Find what's eating disk and reclaim it. Work top-down: biggest reclaim first.
 
 Within those guards, delete freely and report what you did in the final summary (§7).
 
-The hourly `disk-guard` launchd job (`bin/disk-guard`) already runs the regenerating steps (update installers, brew, uv, Nix, idle-worktree deps, pnpm) whenever free space drops below 40 GB. Read `~/Library/Logs/disk-guard.log` first; if it ran in the last few hours, skip §5 and §6 and go straight to the judgement calls.
+The hourly `disk-guard` launchd job (`bin/disk-guard`) already runs the regenerating steps (update installers, brew, uv, Nix, pnpm) below 40 GB free, removes worktrees idle 3 days below 30 GB, and strips deps from worktrees idle 12 hours below 15 GB, all through hogli's unpushed/dirty/in-use guards. Read `~/Library/Logs/disk-guard.log` first; if it ran in the last few hours, skip §5 and §6 and go straight to the judgement calls.
 
 ## First: is the slowness memory, not disk?
 
