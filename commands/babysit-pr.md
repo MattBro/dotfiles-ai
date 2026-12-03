@@ -219,7 +219,15 @@ After each pass, check if the PR is fully healthy:
 - Merge conflicts: `mergeStateStatus` is not `DIRTY`
 - Merge queue (PostHog/posthog): if the PR is queued, it merged or Trunk's drop was reported; a queued PR is not done until one of those happens
 
-If any of these are not met, use `/loop 5m` to keep checking. Stop looping when all three are green, or when you've escalated something that needs the user's input (don't keep looping on something you can't fix).
+In the Claude desktop app, Auto-fix does the waiting:
+
+1. Turn on Auto-fix for the PR (`claude/git-workflow.md` → Pull requests).
+2. End the turn. The app wakes the session on CI failures, merge conflicts, and review comments.
+3. Do not use `/loop` and do not poll CI.
+
+Auto-fix does not report Trunk merge queue state. For a queued PR, follow the repo's `merging-prs` skill.
+
+Elsewhere, if any of these are not met, use `/loop 5m` to keep checking. Stop looping when all three are green, or when you've escalated something that needs the user's input (don't keep looping on something you can't fix).
 
 If CI is `in_progress`, loop to wait for it to finish — don't treat it as done.
 

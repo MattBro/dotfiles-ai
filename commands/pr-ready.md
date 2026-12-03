@@ -59,6 +59,8 @@ for review, and personal PRs also require an explicit request for reviewers.
 
 Get the PR number for the review.
 
+In the Claude desktop app, turn on Auto-fix for the draft now, without asking (`claude/git-workflow.md` → Pull requests).
+
 ## 3. Run comprehensive review
 
 Spin up parallel agents to review the changes from multiple angles:
@@ -262,4 +264,4 @@ Only after Matt gives the go:
    ```
 
    Decide from the JSON. The printed "would proceed to LLM review" line appears even when a gate fails. When a gate fails (auth, billing, migrations, CI, size), skip stamphog and leave the PR to the human reviewer. Use the label, not the `stamphog-review-runs-create` MCP tool: the label re-reviews after every push `/babysit-pr` makes, and an MCP request covers one head only.
-4. Run `/babysit-pr` on it to monitor CI, address review comments, and fix any issues that come up.
+4. In the Claude desktop app, do not run `/babysit-pr`. Auto-fix already watches the PR (`claude/git-workflow.md` → Pull requests). Elsewhere, run `/babysit-pr` on it to monitor CI, address review comments, and fix any issues that come up.

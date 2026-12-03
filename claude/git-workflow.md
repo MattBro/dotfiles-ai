@@ -38,6 +38,7 @@ Every `posthog/posthog` PR merges through the Trunk merge queue, not `gh pr merg
 
 - **Never post PR comments without being asked.** Exception: on my PRs, reply to bot review comments unless the reply needs my call (the test is in `/pr-ready`).
 - **Create PRs only via `/pr-ready`**, never bare `gh pr create`. It owns draft status, reviewer assignment, the template, the self-review, and the pre-PR checklists. Assign reviewers only after marking the PR ready, never on a draft.
+- **In the Claude desktop app, turn on Auto-fix for every PR you open or babysit, without asking.** This line is my standing request for that switch. Call `mcp__ccd_pr__set_monitor` with `auto_fix: true` and the PR URL when the PR exists. If `mcp__ccd_pr__get_status` does not report the PR, bind it with `mcp__ccd_pr__bind_pr` first. Never offer Auto-fix in a question or a button. While Auto-fix is on, do not poll CI and do not use `/loop`.
 - Use `gh` for everything else, including `gh pr edit <number> --add-reviewer <username>`.
 - Titles use Conventional Commits with a **lowercase** type: `feat|fix|refactor|perf|test|docs|style|build|ci|chore|revert: Description`.
 - When addressing a specific review comment, add that person as a reviewer, subject to the personal-project reviewer restriction above.
