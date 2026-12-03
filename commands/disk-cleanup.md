@@ -1,5 +1,5 @@
 ---
-description: Diagnose disk usage and reclaim space autonomously — finds the biggest offenders by reclaim value and clears them top-down without pausing for approval, protecting unpushed/dirty work
+description: Diagnose a slow or full Mac and reclaim disk space top-down by reclaim value, checking memory first, protecting unpushed/dirty/live work, and asking once before removing worktrees
 allowed-tools: Bash, Read, Edit, Write
 ---
 
@@ -7,13 +7,28 @@ allowed-tools: Bash, Read, Edit, Write
 
 Find what's eating disk and reclaim it. Work top-down: biggest reclaim first.
 
-**Run autonomously — do not pause for confirmation.** Execute every reclaim step in this doc without asking the user to approve or pick. The guards below are not confirmation gates; they are correctness checks that prevent *data loss*, and they always apply:
+**Run autonomously except for one ask.** Execute every cache, Docker, Nix and dependency step without asking. Worktree removal (§2) is the exception: build the full removal list, show it in one message, and remove after the user's yes. Claude Code's auto-mode classifier denies bulk `git worktree remove` without that yes, so asking up front saves a blocked turn. The guards below are not confirmation gates; they are correctness checks that prevent *data loss*, and they always apply:
 
 - Never destroy unpushed/uncommitted/detached-HEAD work (see §2). Removing a worktree is safe because the branch ref survives — but a dirty working tree or detached HEAD is not on any ref, so preserve those first.
 - Never `rm -rf` a registered worktree; never `git push --all`; never force-push; never `--no-verify`.
 - Only clean Chrome/Google caches while Chrome is closed.
 
 Within those guards, delete freely and report what you did in the final summary (§7).
+
+The hourly `disk-guard` launchd job (`bin/disk-guard`) already runs the regenerating steps (update installers, brew, uv, Nix, idle-worktree deps, pnpm) whenever free space drops below 40 GB. Read `~/Library/Logs/disk-guard.log` first; if it ran in the last few hours, skip §5 and §6 and go straight to the judgement calls.
+
+## First: is the slowness memory, not disk?
+
+"Computer is slow" is often memory pressure, which disk cleanup does not fix. Check before cleaning:
+
+```bash
+uptime
+sysctl vm.swapusage
+memory_pressure | tail -1
+ps -Ao pid,rss,etime,command -m | head -10
+```
+
+High load, swap in the gigabytes, and a few multi-GB processes (parallel `tsc`/`mypy` runs from agent sessions are the usual culprits) mean memory is the cause. Say so in the first message and name the processes, their owners and how long they have run. Don't kill another session's processes without asking. Continue with the cleanup anyway when free disk is low: swap lives on the Data volume and fails when it fills.
 
 ## 0. PostHog checkouts: let hogli do the bulk work first
 
@@ -75,21 +90,25 @@ git worktree list --porcelain | awk '/^branch /{sub("refs/heads/","",$2); print 
   st=$(jq -r --arg b "$b" '.[]|select(.headRefName==$b)|"\(.state) #\(.number)"' /tmp/my_prs.json | head -1)
   echo "$b -> ${st:-NO_PR}"
 done
-# per-worktree dirty / detached check (the only data-loss risks):
+# per-worktree dirty / detached / recently-touched check:
 for wt in $(git worktree list --porcelain | awk '/^worktree/{print $2}'); do
   head=$(git -C "$wt" symbolic-ref -q --short HEAD || echo "DETACHED")
-  dirty=$(git -C "$wt" status --porcelain | head -1)
-  echo "$wt | $head | dirty:${dirty:+yes}"
+  dirty=$(git -C "$wt" status --porcelain | grep -vE 'frontend/dist|node_modules' | head -1)
+  touched=$(stat -f '%Sm' -t '%Y-%m-%d %H:%M' "$(git -C "$wt" rev-parse --git-dir)/index")
+  echo "$wt | $head | dirty:${dirty:+yes} | index:$touched"
 done
 ```
 
-Disposition, applied automatically:
+Disposition. Build the list from these rules, show it once with sizes, then remove on the user's yes:
 
+- **Touched in the last 24 hours** (index mtime) **or a process has it as cwd** → keep, PR or not. A live agent session may be working there before it has opened a PR; `hogli worktrees:clean --dry-run` prints the cwd list.
 - **MERGED or CLOSED PR** → remove the worktree (`--force`). Branch + origin retain the code.
 - **OPEN PR** → keep (active work).
 - **NO_PR, on a branch** → remove the worktree; the branch ref preserves any local commits. (Agent/babysit/temp leftovers like `.claude/worktrees/*`, `babysit-*`, `agent-*` are the bulk here.)
-- **Dirty working tree** on a branch you're removing → if the diff is only build artifacts (`frontend/dist`, `node_modules`), `--force` is fine; if there are tracked source edits or untracked source/test files, copy them to `~/dev/.claude/docs/investigations/` first, then remove.
-- **Detached HEAD with commits ahead** → rescue first: `git -C "$wt" branch rescue/<name>`, then remove.
+- **Dirty working tree** on a branch you're removing → if the diff is only build artifacts (`frontend/dist`, `node_modules`), `--force` is fine; if there are tracked source edits or untracked source/test files, save `git diff HEAD --binary` and the untracked files to `~/dev/.claude/docs/investigations/worktree-rescue-<date>/<name>/` first, then remove.
+- **Detached HEAD** → rescue first: `git -C "$wt" branch rescue/<name>`, then remove.
+
+Removed worktrees free less than `du` shows: their `node_modules` and `.venv` share disk blocks with the pnpm and uv stores (hardlinks or APFS clones), so only blocks nothing else references come back.
 
 ```bash
 git worktree unlock <path>          # if locked, before removing
@@ -108,18 +127,22 @@ docker system df
 docker ps -a --format '{{.Names}}\t{{.Status}}\t{{.Image}}' | sort
 ```
 
-PostHog sandboxes (`bin/sandbox`) are per-branch full-stack envs — each is a heavy set of containers + volumes. Pruning is **safe by construction**: `prune` only touches *stopped* containers and *unattached* volumes, so a sandbox you're actively running (containers up) is never affected. Run all four unconditionally:
+PostHog sandboxes (`bin/sandbox`) are per-branch full-stack envs — each is a heavy set of containers + volumes. Prunes only touch *stopped* containers and *unattached* volumes, so a running sandbox is never affected. A container stopped in the last 24 hours is still in use, though (a local billing DB stopped between sessions, say), and removing it orphans its data volume for the volume prune. So remove stopped containers by stop time, not with `docker container prune`, whose `until` filter checks creation time:
 
 ```bash
 docker builder prune -af              # build cache — regenerates
 docker image prune -af                # dangling + unreferenced images
-docker container prune -f             # STOPPED containers only (running sandboxes untouched)
+cutoff=$(date -u -v-24H +%Y-%m-%dT%H:%M:%S)
+docker ps -aq --filter status=exited --filter status=created | while read -r id; do
+  finished=$(docker inspect -f '{{.State.FinishedAt}}' "$id" | cut -c1-19)
+  [[ "$finished" < "$cutoff" ]] && docker rm "$id"
+done
 docker volume prune -a -f             # volumes attached to NO container — see -a note below
 ```
 
 **`docker volume prune` gotcha:** without `-a` it removes only *anonymous* volumes. Named volumes (most sandbox data: postgres, clickhouse, kafka) survive even when orphaned. After removing stopped containers, their named volumes are orphaned — `docker system df` will still show a large "RECLAIMABLE" volume figure. Run `docker volume prune -a -f` to actually reclaim them. Order matters: remove containers *first*, then prune volumes, or the volumes stay pinned.
 
-Caveat the autonomy: pruning stopped containers destroys any sandbox you'd paused but intended to resume (it's recreatable from the branch, just slow). That's the one judgement call — note in the final report which sandboxes went, don't withhold the prune.
+Caveat the autonomy: removing containers stopped more than a day ago destroys any sandbox you'd paused but intended to resume (it's recreatable from the branch, just slow). Note in the final report which containers went.
 
 Note: `docker system df` and prunes can take 30-60s and the daemon may be slow to first respond if the OrbStack VM was idle-stopped. Don't use `timeout` (absent on macOS); run in the background or use `gtimeout` if you need a budget. The real OrbStack disk lives in `~/Library/Group Containers/*orbstack/data/data.img.raw` (a sparse file — `ls -lah` over-reports; trust `docker system df` for actual usage). `du "$HOME/OrbStack"` can hang on the virtiofs mount — avoid it.
 
@@ -174,6 +197,7 @@ rm -rf "$HOME/Library/Caches/"*ShipIt*
 brew cleanup -s
 pnpm store prune
 yarn cache clean 2>/dev/null
+(cd "$HOME" && uv cache prune)   # posthog pins a newer uv than ~/.local/bin, so run it outside the repo
 
 # Other regenerating caches:
 rm -rf "$HOME/Library/Caches/ms-playwright"   # re-downloads browsers on next install
@@ -196,14 +220,14 @@ Show before/after free space on the Data volume, per-step reclaimed amounts, and
 
 ## Rules
 
-**Autonomous by default — do not pause for approval.** Work top-down, biggest reclaim first, and execute each step. The rules below are data-loss guards, not confirmation gates:
+**Autonomous except one ask.** Work top-down, biggest reclaim first, and execute each step; the one pause is a single yes for the worktree removal list (§2). The rules below are data-loss guards, not confirmation gates:
 
 - Detect merged branches by **PR state** (`gh pr list`), never `git branch --merged` — squash-merge defeats ancestry checks.
-- Removing a worktree keeps its branch ref, so reclaim merged/closed/no-PR worktrees freely. Before removing, preserve only the two things that *aren't* on a ref: a **dirty tree** (copy real source/test edits to `~/dev/.claude/docs/investigations/` first; build artifacts like `frontend/dist`/`node_modules` need no saving) and a **detached HEAD** (`git branch rescue/<name>` first).
+- Removing a worktree keeps its branch ref, so merged/closed/no-PR worktrees are safe to reclaim, except any touched in the last 24 hours or used as a process's cwd. Before removing, preserve only the two things that *aren't* on a ref: a **dirty tree** (copy real source/test edits to `~/dev/.claude/docs/investigations/` first; build artifacts like `frontend/dist`/`node_modules` need no saving) and a **detached HEAD** (`git branch rescue/<name>` first).
 - Always `git worktree remove` (with `--force`/`unlock` as needed), never `rm -rf`, for *registered* worktrees. An already-orphaned/unregistered dir may be `rm -rf`'d, then `git worktree prune`.
-- Docker: run all four prunes unconditionally (`prune` can't touch running containers or attached volumes); use `docker volume prune -a -f` to catch orphaned named volumes.
+- Docker: prune build cache and images freely; remove only containers stopped more than 24 hours ago (by `State.FinishedAt`); then `docker volume prune -a -f` to catch orphaned named volumes.
 - Leave the active main clone's `node_modules/.venv/.flox`; clear `rust/target` and worktree-local copies freely.
 - Never `git push --all`; never force-push; never `--no-verify`.
 - Only clean Chrome/Google caches when Chrome is closed.
 - Keep: open-PR worktrees, the main checkout, and any second clone with its own unpushed branches.
-- Report everything done in §7 — autonomy means no prompts, not no transparency.
+- Report everything done in §7, memory findings included.
