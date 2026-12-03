@@ -6,8 +6,8 @@ set -uo pipefail
 
 TRIGGER_GB="${DISK_GUARD_TRIGGER_GB:-40}"
 DEEP_GB="${DISK_GUARD_DEEP_GB:-30}"
-CRITICAL_GB="${DISK_GUARD_CRITICAL_GB:-15}"
-COOLDOWN_MIN="${DISK_GUARD_COOLDOWN_MIN:-180}"
+LOW_GB="${DISK_GUARD_LOW_GB:-20}"
+CRITICAL_GB="${DISK_GUARD_CRITICAL_GB:-10}"
 STATE_DIR="${DISK_GUARD_STATE_DIR:-$HOME/.local/state/disk-guard}"
 POSTHOG_REPO="$HOME/dev/posthog"
 
@@ -48,13 +48,9 @@ clean_worktrees() (
 [ "$(free_gb)" -lt "$TRIGGER_GB" ] || exit 0
 
 mkdir -p "$STATE_DIR"
-stamp="$STATE_DIR/last-run"
-[ -z "$(find "$stamp" -mmin "-$COOLDOWN_MIN" 2>/dev/null)" ] || exit 0
-
 lock="$STATE_DIR/lock"
 shlock -p $$ -f "$lock" || exit 0
 trap 'rm -f "$lock"' EXIT
-touch "$stamp"
 
 log "start: $(free_gb) GB free"
 run_step "app update installers" remove_update_installers
@@ -65,10 +61,13 @@ if [ -d "$POSTHOG_REPO" ]; then
     run_step "worktree deps idle 1w" clean_worktrees --before 1w --mode deps,build
     if [ "$(free_gb)" -lt "$DEEP_GB" ]; then
         run_step "worktrees idle 3d" clean_worktrees --before 3d --mode full
-        run_step "worktree deps idle 2d" clean_worktrees --before 2d --mode deps,build
+        run_step "worktree deps idle 1d" clean_worktrees --before 1d --mode deps,build
+    fi
+    if [ "$(free_gb)" -lt "$LOW_GB" ]; then
+        run_step "worktree deps idle 4h" clean_worktrees --before 4h --mode deps,build
     fi
     if [ "$(free_gb)" -lt "$CRITICAL_GB" ]; then
-        run_step "worktree deps idle 12h" clean_worktrees --before 12h --mode deps,build
+        run_step "worktree deps idle 30m" clean_worktrees --before 30m --mode deps,build
     fi
 fi
 run_step "pnpm store prune" pnpm store prune
