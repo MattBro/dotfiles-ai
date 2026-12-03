@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Run hourly by the com.mattbrooker.disk-guard launchd agent that install.sh
+# writes, so PATH and cwd start bare.
+
+set -uo pipefail
+
+TRIGGER_GB="${DISK_GUARD_TRIGGER_GB:-40}"
+ALERT_GB="${DISK_GUARD_ALERT_GB:-25}"
+COOLDOWN_MIN="${DISK_GUARD_COOLDOWN_MIN:-360}"
+STATE_DIR="${DISK_GUARD_STATE_DIR:-$HOME/.local/state/disk-guard}"
+POSTHOG_REPO="$HOME/dev/posthog"
+
+nvm_bin="$(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | sort -V | tail -1)"
+export PATH="$HOME/.local/bin:${nvm_bin:+$nvm_bin:}/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+cd "$HOME" || exit 1
+
+free_mb() { df -m /System/Volumes/Data | awk 'NR==2 {print $4}'; }
+log() { printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*"; }
+
+run_step() {
+    local name="$1" before output status
+    shift
+    before="$(free_mb)"
+    output="$("$@" 2>&1)"
+    status=$?
+    if [ "$status" -eq 0 ]; then
+        log "$name: free space $(printf '%+d' $(( $(free_mb) - before ))) MB"
+    else
+        log "$name: failed (exit $status): $(printf '%s' "$output" | tail -1)"
+    fi
+}
+
+remove_update_installers() {
+    find "$HOME/Library/Caches" -maxdepth 1 -name '*ShipIt*' -exec rm -rf {} +
+}
+
+strip_idle_worktree_deps() (
+    cd "$POSTHOG_REPO" && hogli worktrees:clean --before 1w --mode deps,build --yes
+)
+
+free_gb=$(( $(free_mb) / 1024 ))
+[ "$free_gb" -lt "$TRIGGER_GB" ] || exit 0
+
+mkdir -p "$STATE_DIR"
+stamp="$STATE_DIR/last-run"
+[ -z "$(find "$stamp" -mmin "-$COOLDOWN_MIN" 2>/dev/null)" ] || exit 0
+
+lock="$STATE_DIR/lock"
+shlock -p $$ -f "$lock" || exit 0
+trap 'rm -f "$lock"' EXIT
+touch "$stamp"
+
+log "start: $free_gb GB free, trigger $TRIGGER_GB GB"
+run_step "app update installers" remove_update_installers
+run_step "brew cleanup" brew cleanup -s
+run_step "uv cache prune" uv cache prune
+run_step "nix gc" nix-collect-garbage -d
+[ -d "$POSTHOG_REPO" ] && run_step "idle worktree deps" strip_idle_worktree_deps
+run_step "pnpm store prune" pnpm store prune
+
+after_gb=$(( $(free_mb) / 1024 ))
+log "done: $after_gb GB free"
+if [ "$after_gb" -lt "$ALERT_GB" ]; then
+    osascript -e "display notification \"$after_gb GB free after automatic cleanup. Ask Claude to run /disk-cleanup.\" with title \"Disk space low\"" >/dev/null 2>&1
+fi

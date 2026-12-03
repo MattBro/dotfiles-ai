@@ -11,6 +11,8 @@ CLAUDE_DIR="$HOME/.claude"
 CODEX_DIR="${CODEX_HOME:-$HOME/.codex}"
 AGENTS_DIR="$HOME/.agents"
 LOCAL_BIN="$HOME/.local/bin"
+LAUNCH_AGENTS="$HOME/Library/LaunchAgents"
+DISK_GUARD_LABEL="com.mattbrooker.disk-guard"
 TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
 CLAUDE_BACKUP_DIR="$CLAUDE_DIR/backups/$TIMESTAMP"
 CODEX_BACKUP_DIR="$CODEX_DIR/backups/$TIMESTAMP"
@@ -22,6 +24,7 @@ INSTALL_SKILLS=true
 INSTALL_OUTPUT_STYLES=true
 INSTALL_STATUS_LINE=true
 INSTALL_BIN=true
+INSTALL_LAUNCHD=true
 INSTALL_CODEX_RUNTIME=true
 INSTALL_CODEX_CONFIG=true
 INSTALL_CODEX_INSTRUCTIONS=true
@@ -53,6 +56,7 @@ Options:
   --output-styles-only  Install only Claude Code output-styles/
   --status-line-only    Install only Claude Code status-line.sh (legacy option)
   --bin-only            Install only bin/ shims into ~/.local/bin
+  --launchd-only        Install only the hourly disk-guard launchd agent
   --uninstall           Remove files and config blocks managed by this repo
   -h, --help            Show this help
 
@@ -76,6 +80,7 @@ disable_claude() {
     INSTALL_OUTPUT_STYLES=false
     INSTALL_STATUS_LINE=false
     INSTALL_BIN=false
+    INSTALL_LAUNCHD=false
 }
 
 disable_codex() {
@@ -107,6 +112,7 @@ while [ $# -gt 0 ]; do
             shift
             ;;
         --bin-only) disable_claude; disable_codex; INSTALL_BIN=true; shift ;;
+        --launchd-only) disable_claude; disable_codex; INSTALL_LAUNCHD=true; shift ;;
         --uninstall) UNINSTALL=true; shift ;;
         -h|--help) show_help; exit 0 ;;
         *) err "Unknown option: $1"; show_help; exit 1 ;;
@@ -482,6 +488,49 @@ install_bin() {
     esac
 }
 
+install_launchd() {
+    if ! command -v launchctl >/dev/null 2>&1; then
+        warn "launchctl not found; skipping the disk-guard agent"
+        return 0
+    fi
+    info "installing disk-guard launchd agent"
+    local plist="$LAUNCH_AGENTS/$DISK_GUARD_LABEL.plist" log="$HOME/Library/Logs/disk-guard.log"
+    mkdir -p "$LAUNCH_AGENTS"
+    cat > "$plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTD/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>$DISK_GUARD_LABEL</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>$REPO_ROOT/bin/disk-guard</string>
+    </array>
+    <key>StartInterval</key>
+    <integer>3600</integer>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>$log</string>
+    <key>StandardErrorPath</key>
+    <string>$log</string>
+</dict>
+</plist>
+EOF
+    launchctl bootout "gui/$(id -u)/$DISK_GUARD_LABEL" 2>/dev/null || true
+    launchctl bootstrap "gui/$(id -u)" "$plist"
+    success "loaded $DISK_GUARD_LABEL (hourly; log at $log)"
+}
+
+uninstall_launchd() {
+    command -v launchctl >/dev/null 2>&1 || return 0
+    info "uninstalling disk-guard launchd agent"
+    launchctl bootout "gui/$(id -u)/$DISK_GUARD_LABEL" 2>/dev/null || true
+    rm -f "$LAUNCH_AGENTS/$DISK_GUARD_LABEL.plist"
+    success "removed $DISK_GUARD_LABEL"
+}
+
 uninstall_codex_config() {
     local target="$CODEX_DIR/config.toml"
     [ -f "$target" ] || return 0
@@ -605,6 +654,7 @@ if [ "$UNINSTALL" = true ]; then
     if [ "$INSTALL_OUTPUT_STYLES" = true ]; then uninstall_output_styles; fi
     if [ "$INSTALL_STATUS_LINE" = true ]; then uninstall_status_line; fi
     if [ "$INSTALL_BIN" = true ]; then uninstall_bin; fi
+    if [ "$INSTALL_LAUNCHD" = true ]; then uninstall_launchd; fi
     if [ "$INSTALL_CODEX_CONFIG" = true ]; then uninstall_codex_config; fi
     if [ "$INSTALL_CODEX_INSTRUCTIONS" = true ]; then remove_generated "$CODEX_DIR/AGENTS.md"; fi
     if [ "$INSTALL_CODEX_SKILLS" = true ]; then uninstall_codex_skills; fi
@@ -619,6 +669,7 @@ if [ "$INSTALL_SKILLS" = true ]; then install_skills; fi
 if [ "$INSTALL_OUTPUT_STYLES" = true ]; then install_output_styles; fi
 if [ "$INSTALL_STATUS_LINE" = true ]; then install_status_line; fi
 if [ "$INSTALL_BIN" = true ]; then install_bin; fi
+if [ "$INSTALL_LAUNCHD" = true ]; then install_launchd; fi
 if [ "$INSTALL_CODEX_RUNTIME" = true ]; then install_codex_runtime; fi
 if [ "$INSTALL_CODEX_CONFIG" = true ]; then install_codex_config; fi
 if [ "$INSTALL_CODEX_SKILLS" = true ]; then install_codex_skills; fi

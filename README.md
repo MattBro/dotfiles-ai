@@ -42,6 +42,9 @@ output-styles/     system-prompt styles (symlinked into ~/.claude/output-styles/
 bin/               PATH shims (symlinked into ~/.local/bin/)
   hogli            resolves hogli from the nearest hogli.yaml, so agent shells and
                    the PostHog pre-push hook can find it outside an activated venv
+  disk-guard       hourly launchd job: below 40 GB free, runs the regenerating
+                   cleanups (caches, nix gc, idle-worktree deps) and notifies
+                   under 25 GB; log at ~/Library/Logs/disk-guard.log
 scripts/
   safety-scan.sh       checks the Codex instruction size cap and greps for secrets before you commit
   build-agents-md.py   flattens imports for Codex; `--check` only measures
