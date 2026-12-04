@@ -42,7 +42,14 @@ Every `posthog/posthog` PR merges through the Trunk merge queue, not `gh pr merg
 - Use `gh` for everything else, including `gh pr edit <number> --add-reviewer <username>`.
 - Titles use Conventional Commits with a **lowercase** type: `feat|fix|refactor|perf|test|docs|style|build|ci|chore|revert: Description`.
 - When addressing a specific review comment, add that person as a reviewer, subject to the personal-project reviewer restriction above.
-- PostHog monorepo PR descriptions come from the repo's `writing-pr-descriptions` skill, with no extra style pass or word cap. Elsewhere, fill the PR template plainly. Keep the description in sync with the code on every push.
+
+### PR descriptions
+
+In the PostHog monorepo, its `writing-pr-descriptions` skill sets the format and length.
+
+In other repos, follow the repo's template and writing guidance. Where they leave room for judgment, aim for 150 words of visible prose for a routine change. Lead with who is affected and what changes for them. Give extra space to a tradeoff, risk or recovery step the reviewer needs to understand. Summarize what testing verified in one sentence and link detailed evidence when useful.
+
+On every push, keep the description current. Rewrite the affected section and remove superseded details. Leave the sequence of review fixes in the review threads.
 
 ## Replying to PR comments
 

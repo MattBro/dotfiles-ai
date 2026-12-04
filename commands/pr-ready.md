@@ -51,7 +51,7 @@ reviewer while the PR is a draft.
 
 ## 2. Create draft PR
 
-Create the draft with the repo's `.github/pull_request_template.md` as the body. Step 5 finalizes it after the review.
+Write the draft using the repo's PR template and the [PR description guidance](../claude/git-workflow.md#pr-descriptions). Step 5 updates it after review.
 
 Do not pass `--reviewer` or otherwise request a review when creating or updating
 the draft. Reviewer assignment happens only after Matt asks to mark the PR ready
@@ -150,17 +150,7 @@ After all agents complete, compile findings into categories:
 
 ## 5. Update PR description
 
-Based on the review, update the draft PR with:
-
-- Proper title (Conventional Commits format, lowercase type)
-- Any notes for reviewers about tradeoffs
-- Every section of `.github/pull_request_template.md` filled out:
-  - **Problem** — who it's for, what they need, why this matters
-  - **Changes** — what changed, with screenshots for frontend work
-  - **How did you test this code** — how the behavior was validated, not the commands run: a manual scenario someone else could reproduce, plus a one-line statement of new/updated test coverage. Never claim a test ran unless it did.
-  - **Changelog** — yes/no whether this is changelog-worthy
-
-In the PostHog monorepo, write the body with the `writing-pr-descriptions` skill and nothing on top of it.
+Check the title uses a lowercase Conventional Commit type. Reread the draft against the final diff and revise the sections the review affected. Follow the same repo guidance as in step 2. For repos using the default guidance, include screenshots for frontend changes and describe any manual check you ran in enough detail to reproduce it.
 
 ## 6. Run CI checks locally
 
