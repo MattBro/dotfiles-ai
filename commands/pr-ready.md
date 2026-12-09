@@ -1,11 +1,11 @@
 ---
-description: Create draft PR and run comprehensive self-review with historical feedback, online research, and codebase pattern analysis
-allowed-tools: Bash, Read, Grep, Glob, Task, WebSearch, WebFetch
+description: Prepare a draft PR, review the diff, and verify the final commit before requesting review
+allowed-tools: Bash, Read, Grep, Glob, Agent, WebSearch, WebFetch
 ---
 
 # Pre-PR Readiness Check
 
-Create a draft PR and run a comprehensive self-review before requesting reviews.
+Prepare a draft PR for Matt’s decision on when to request review.
 
 ## Repository policy guard
 
@@ -22,27 +22,26 @@ This guard applies to every step below and any workflow it invokes.
 
 > **In the PostHog monorepo, the repo's own skills supersede parts of this
 > command.** Use `writing-pr-descriptions` for the PR body and
-> `running-ci-preflight` for step 6. They only load when the session started
+> `running-ci-preflight` for final checks. They only load when the session started
 > inside the checkout; otherwise read them from
 > `~/dev/posthog/.agents/skills/<name>/SKILL.md`.
 
 ## 1. Get context
 
-Run this from your feature-branch worktree — code work defaults to a worktree, not the main checkout (see `claude/git-checkouts.md` → Worktrees for every edit).
+Work in the feature-branch worktree. Resolve the destination repository and base branch once. For an existing PR, use its declared base. For a new PR, use the intended target (the parent branch for a stack), falling back to the destination's default branch.
+
+Set `base_remote` to the remote for the destination and `base_branch` to the resolved branch. Fetch it and record the merge base for the review:
 
 ```bash
-REPO=$(basename $(git rev-parse --show-toplevel))
-BRANCH=$(git branch --show-current)
-echo "Repo: $REPO, Branch: $BRANCH"
-
-git diff --name-only main...HEAD
+git fetch "$base_remote" "refs/heads/$base_branch" &&
+    review_base=$(git merge-base FETCH_HEAD HEAD) &&
+    git diff --name-only "$review_base" HEAD
 ```
 
-In the PostHog monorepo, resolve the owning team for the changed paths so the
-review request goes to whoever owns the code:
+Use this same diff for the PR description, review, and changed paths. In the PostHog monorepo, pass the paths to the ownership resolver:
 
 ```bash
-git diff --name-only master...HEAD | hogli owners:resolve --json
+git diff --name-only "$review_base" HEAD | hogli owners:resolve --json
 ```
 
 Record the resolved team for later reviewer assignment. Fall back to
@@ -51,7 +50,7 @@ reviewer while the PR is a draft.
 
 ## 2. Create draft PR
 
-Write the draft using the repo's PR template and the [PR description guidance](../claude/git-workflow.md#pr-descriptions). Step 5 updates it after review.
+Create the draft in the resolved destination with `--base "$base_branch"`, or update the existing draft. Use the repo's PR template and the [PR description guidance](../claude/git-workflow.md#pr-descriptions).
 
 Do not pass `--reviewer` or otherwise request a review when creating or updating
 the draft. Reviewer assignment happens only after Matt asks to mark the PR ready
@@ -61,162 +60,17 @@ Get the PR number for the review.
 
 In the Claude desktop app, turn on Auto-fix for the draft now, without asking (`claude/git-workflow.md` → Pull requests).
 
-## 3. Run comprehensive review
+## 3. Review the diff
 
-Spin up parallel agents to review the changes from multiple angles:
+Start one independent, read-only review subagent. Give it the merge-base SHA, head SHA, applicable repo rules, and available test evidence. Ask it to trace changed behavior through callers and tests. For each actionable defect introduced by the diff, report the file and line, triggering scenario, impact, and supporting evidence. A clean diff can have zero findings.
 
-### Agent 1 — Historical feedback analysis
+Add a read-only specialist when the diff raises a distinct question, such as whether a migration is safe during a rolling deploy or a billing retry can charge twice. Give each specialist that question. Consult past reviews or official docs when they can settle a specific point.
 
-Search past PR review comments for feedback on similar code patterns. Look for:
+For auth changes, check exception details exposed to clients, redirect validation, rate limits, and secret logging where applicable. For billing changes, check monetary types, pricing or limits, and exception reporting.
 
-- Comments on files I've changed before
-- Feedback patterns that apply to this type of change (e.g. if this is auth code, find past auth feedback)
-- Recurring issues to watch for
+Verify findings against the diff, prioritize by impact, and fix in-scope defects. The implementing agent owns fail-before-fix evidence for every new test, including tests added for bot feedback. Where evidence is missing, keep the test in place, temporarily remove its fix in the task worktree, run the test, and restore the fix. Confirm the test failed for the expected reason and passes with the fix. Strengthen the test and repeat if it passed both ways. The reviewers inspect the evidence and flag gaps.
 
-```bash
-gh api repos/ORG/REPO/pulls/NUMBER/comments  # on my recent PRs
-```
-
-### Agent 2 — Online best practices
-
-Search docs and best-practice guides for:
-
-- The libraries/frameworks being used in the changes
-- Common pitfalls with the patterns I'm implementing
-- Whether my approach aligns with recommended practices
-
-For example:
-
-- Django patterns → Django docs
-- React/TypeScript → React docs, TypeScript handbook
-- API design → REST best practices
-- Auth/OAuth → OAuth specs, security guides
-
-### Agent 3 — Codebase pattern analysis
-
-Search the codebase to verify my changes fit existing patterns:
-
-- How do similar features implement this?
-- Are there existing helpers I should be using instead of writing new code?
-- Does my naming match conventions in nearby code?
-- Am I duplicating something that already exists?
-
-Look at:
-
-- Similar files in the same directory
-- How other features handle the same concerns
-- Existing utility functions and helpers
-
-### Agent 4 — Adversarial review
-
-Spawn a read-only sub-agent (Agent tool, Explore type) whose job is to find problems, not validate. Prompt it with:
-
-> Act as an adversarial reviewer on the current branch's diff vs main. Your job is to find problems, not validate. Read the diff (`git diff main...HEAD`), then read the full context of every modified function. Focus on:
-> - Bugs, race conditions, off-by-one errors
-> - Security issues (injection, auth bypass, secret leakage, unsafe deserialization)
-> - Incorrect error handling, swallowed exceptions, missing edge cases
-> - Data integrity risks (migrations, money/float precision, nullability)
-> - API contract breaks, backwards-incompatible changes
-> - Performance cliffs (N+1 queries, unbounded loops, large in-memory ops)
-> - Tests that assert the wrong thing, or that pass without actually exercising the change
->
-> For each issue: file:line, what's wrong, why it matters, suggested fix. Be concrete. Skip nitpicks and style. If the diff looks clean, say so rather than inventing problems.
->
-> For every test the diff adds, prove it earns its place: revert the code change it covers, run that test, confirm it fails, then restore. Report any test that still passed, since that one asserts nothing about the behaviour it claims to cover.
-
-Feed its findings into the compile step.
-
-## 4. Compile review findings
-
-After all agents complete, compile findings into categories:
-
-### Must fix (blocking)
-
-- Security issues
-- Bugs that would crash
-- Violations of existing patterns
-
-### Should fix (important)
-
-- Code that duplicates existing helpers
-- Naming inconsistencies
-- Missing error handling
-
-### Consider (nice to have)
-
-- Refactoring opportunities
-- Documentation improvements
-- Test coverage gaps
-
-## 5. Update PR description
-
-Check the title uses a lowercase Conventional Commit type. Reread the draft against the final diff and revise the sections the review affected. Follow the same repo guidance as in step 2. For repos using the default guidance, include screenshots for frontend changes and describe any manual check you ran in enough detail to reproduce it.
-
-## 6. Run CI checks locally
-
-**Run these BEFORE marking the PR ready** to catch CI failures early.
-
-### PostHog monorepo: preflight first
-
-```bash
-hogli ci:preflight --fix
-hogli ci:preflight --strict
-```
-
-This is the highest-yield check and it replaces most of what follows. It covers
-the deterministic CI failures reachable from the diff: formatting, lint, broken
-lockfiles, OpenAPI drift, migration leaf conflicts, stale branch. Fix whatever
-`--fix` could not auto-remediate, then re-run until `--strict` exits clean.
-
-If `hogli` is not found, see `claude/posthog/hogli.md`. Do not skip this step because the
-pre-push hook exists; that hook no-ops when `hogli` is off PATH.
-
-Then the checks preflight does not cover:
-
-```bash
-hogli test --changed                                  # tests for changed files
-mypy . | mypy-baseline filter                         # NEW violations only
-pnpm --filter=@posthog/frontend typescript:check      # frontend types
-```
-
-If mypy shows new violations, fix them before proceeding.
-
-### Other repos
-
-```bash
-ruff check . --fix && ruff format .
-pnpm --filter=<pkg> lint
-pnpm --filter=<pkg> typescript:check
-pytest path/to/test_file.py -v
-```
-
-## 7. Final checklist
-
-- [ ] All "Must fix" items addressed
-- [ ] "Should fix" items addressed or noted for reviewers
-- [ ] `hogli ci:preflight --strict` exits clean (PostHog monorepo)
-- [ ] In the PostHog monorepo, the reviewer to assign when the PR is ready matches `hogli owners:who <changed path>`, not a default team
-- [ ] Python lint passes (`ruff check .`)
-- [ ] Python types pass (`mypy . | mypy-baseline filter` shows no NEW errors, if applicable)
-- [ ] Frontend lint passes (if applicable)
-- [ ] Frontend types pass (if applicable)
-- [ ] Tests pass locally
-- [ ] PR description is complete
-
-### If the diff touches auth or OAuth
-
-- [ ] No internal exception details exposed to clients
-- [ ] Redirect URIs validated (no injection)
-- [ ] Rate limits appropriate for the endpoint
-- [ ] Tokens and secrets not logged
-
-### If the diff touches billing or money
-
-- [ ] Monetary values use a money type or `Decimal`, never float
-- [ ] Business logic values verified (pricing, limits)
-- [ ] Error paths use `capture_exception`
-
-## 8. Answer bot review comments
+## 4. Answer bot review comments
 
 Read what the bot reviewers (greptile-apps, coderabbitai, veria, graphite-app, copilot) posted on the draft. Findings with no thread, such as ones outside the diff, land in review bodies and conversation comments, so read all three:
 
@@ -232,7 +86,15 @@ Hold a reply when it needs Matt's call: it makes a product or policy decision, c
 
 Re-read the PR's comments right before posting (see `claude/git-workflow.md` → Merging PRs), and follow the reply rules in `/babysit-pr` for tone and commit links. If no bot has reviewed yet, say so in the report.
 
-## 9. Report and stop: never mark ready without an explicit go
+## 5. Verify the final commit
+
+Follow the repo's required checks and the [pre-commit and pre-push rules](../claude/git-workflow.md#pre-commit-and-pre-push-checks) on every fix. In the PostHog monorepo, use `running-ci-preflight` and the [hogli rules](../claude/posthog/hogli.md) for preflight, run `hogli test --changed`, and run `pnpm --filter=@posthog/frontend typescript:check` for affected frontend code. Run the full mypy command in the pre-push rules after the last edit, including test-only edits. In other repos, use the project's lint, type checks, and affected tests.
+
+After review fixes, bot fixes, and any formatter edits, confirm the required checks cover the final tree. Push the verified changes and confirm the PR head matches the verified commit. If the head or target changes, fetch the declared base again, recompute the merge base, inspect the new diff, refresh ownership if paths changed, and rerun affected checks. Report any failed or missing checks and unresolved findings.
+
+Check the lowercase Conventional Commit title. Update the PR description against the final diff using the guidance in step 2. For repos using the default guidance, include screenshots for frontend changes and describe any manual check in enough detail to reproduce it.
+
+## 6. Report and stop: never mark ready without an explicit go
 
 **The PR stays a draft until Matt explicitly says to mark it ready.** Never run `gh pr ready` as part of this command, even if every checklist item passes. A green checklist means "ready for Matt's go", not "ready for review".
 
