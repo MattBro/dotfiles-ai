@@ -88,8 +88,12 @@ most.
 
 ## 4. Write the answer
 
-Write the full triage to a markdown file in the session folder and show it to
-me. Then give the short version in chat, under 250 words.
+Write the full triage to a markdown file and show it to me. Then give the
+short version in chat, under 250 words.
+
+Never write the file inside a git repository, because some of my repositories
+are public. If the session folder is not in a repository, use it. Otherwise,
+use `plans/` in the working-notes folder from my workspace rules.
 
 ```markdown
 **TL;DR:** {what's open, in counts}. But {the one fact that shrinks it}. {N} things need you today.
