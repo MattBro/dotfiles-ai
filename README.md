@@ -148,13 +148,13 @@ Codex CLI remains first on `PATH`.
 Codex uses skills instead of custom slash-command files. The installer exposes
 the compatible workflows as `$babysit-pr`, `$babysit-prs`, `$catch-up`,
 `$ci-check`, `$conversation-reply`, `$disk-cleanup`, `$pr-ready`, `$review-pr`,
-and `$sandbox`. It also installs the client-independent personal skills into
-`~/.agents/skills`.
+`$review-prs`, and `$sandbox`. It also installs the client-independent personal skills into
+`~/.agents/skills`. In Claude Code, `/review-assigned` also runs `/review-prs`.
 
 Claude-only workflows are deliberately omitted when they depend on Claude chat
 resume links, Claude memory files, or a missing external integration. This
 currently excludes `pr-status-check`, `/save-context`, `/memory-audit`,
-`/review-assigned`, `/tag-posthog`, and `/work-review`.
+`/tag-posthog`, and `/work-review`.
 
 ## Output styles
 
@@ -167,11 +167,11 @@ An output style modifies the system prompt, which makes it stickier than `CLAUDE
 Some commands read secrets/config from your shell. Add to your `~/.zshrc` (or equivalent):
 
 ```bash
-# Slack webhook for /babysit-pr and /review-assigned notifications
+# Slack webhook for /babysit-pr notifications
 # Create one at https://api.slack.com/apps and route to your DM channel
 export SLACK_BABYSITTER_WEBHOOK="https://hooks.slack.com/services/..."
 
-# Repos that /review-assigned and /babysit-prs scan for assigned/open PRs
+# Repos that /babysit-prs scans for open PRs
 # Space-separated owner/name pairs
 export REVIEW_REPOS="PostHog/posthog PostHog/posthog-js"
 ```

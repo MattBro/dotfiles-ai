@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Review a pull request and produce specific actionable comments with file paths and line numbers.
+description: Explain what one pull request changes and recommend whether to approve, ask a question, wait, or skip.
 ---
 
 Resolve this `SKILL.md` file to its real path and use its parent directory as
