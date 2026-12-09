@@ -34,6 +34,7 @@ skills/            personal skills (all go to ~/.claude/skills/; compatible ones
                    are also linked individually into ~/.agents/skills/)
   html-doc/        self-contained HTML reports (D2 diagrams, charts, KPI cards, QA shots)
   make-pages-interactive/  live commenting surface over static HTML
+  overwhelmed/     triage across Claude, Codex, PRs and Slack: what needs me today, what to park
   pr-status-check/ open-PR table with ▶ resume links to matching Claude chats (macOS+Ghostty)
   slack-smart-brevity/  Smart Brevity Slack drafts with an opus reviewer pass (drafts only, never sends)
   unambiguous-agent-text/  ASD-STE100 rewrite for machine-read text (tool descriptions, skill frontmatter, system prompts)
