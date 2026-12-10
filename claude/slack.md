@@ -17,9 +17,10 @@ lives.
 
 ## Revising a saved draft
 
-When I ask you to revise a saved draft, open **Drafts & sent** in Slack with
-computer use. Match the existing text, workspace, channel, and parent thread
-if it is a reply. If more than one draft fits, ask which one I mean.
+When I ask you to revise a saved draft, use browser controls in Slack's web
+app or computer use in its desktop app. Open **Drafts & sent**. Match the
+existing text, workspace, channel, and parent thread if it is a reply. If
+more than one draft fits, ask which one I mean.
 
 Choose **Edit draft** on that entry and change only the requested content.
 Keep a top-level draft in its channel and a reply in its original thread.
