@@ -10,8 +10,8 @@ description: >-
   #channel", "reply to that thread", or "let the team know". Also use when
   asked to "smart brevity" any text.
 
-  SKIP the review loop when the whole message is one line: an ack or
-  single-sentence answer has nothing to compress. Draft it anyway, never send.
+  Skip the review loop for a one-line acknowledgment or answer in an existing
+  thread. A one-line ask that introduces a new topic still needs review.
 ---
 
 # Slack Smart Brevity (draft only)
@@ -34,9 +34,9 @@ Pick the tier before drafting. Getting this wrong is the most common failure:
 broadcast furniture on a reply reads like a press release to three people who
 were already talking.
 
-**One-liners** skip the whole flow, including the review. An ack or
-single-sentence answer has nothing to compress. It still needs the two-second
-basics: you read what you're replying to, the claim is true, right thread.
+**One-line acknowledgments and answers in an existing thread** skip the
+review. Read what you're replying to, verify the claim, and use the right
+thread.
 
 **Thread replies** to people already in the conversation run the loop but drop
 the formatting. They are the common case and they are not announcements:
@@ -81,8 +81,12 @@ the incident.
   memory of a thread you have not read this session.
 - New channel message? Skim with `slack_read_channel`. Tone and prior context
   live there.
-- Write the audience in one line: who reads this, what they already know, what
-  they need from this message. That line feeds the reviewer.
+- Work out what readers know from the destination thread. For a new topic,
+  assume this is their first encounter with the case. A support ticket, a
+  private chat with Matt, or a discussion in another channel is background for
+  the writer. Introduce whoever needs help by their relationship to the case
+  and say what happened that makes this audience the right one to ask. Use a
+  name only if it helps the recipient act.
 - Pick the placement: a channel or thread, never a DM or group DM. A new
   topic, or one that came from somewhere else (a standup, a call), goes
   top-level in the channel with an @-mention of the one person, not into an
@@ -116,8 +120,11 @@ Formatting below is for broadcasts. On a thread reply, keep the ordering rules
 and signposts. See Step 0.
 
 - Line 1 carries the news, bolded. No greeting, no "just wanted to...".
-- If the message exists to make an ask, the ask IS line 1, owner and deadline
-  explicit. A buried ask gets skimmed past.
+- If you're asking for action, put the ask in the opening, with an owner and
+  any deadline. If the reader would ask “who?” or “what happened?”, give them
+  that context first.
+  “A venue that sells tickets through our app moved a show to Saturday. Will
+  your scanners accept the tickets already issued for Friday?”
 - "Why it matters" is a question, not a slot: what changes for this reader? If
   nothing changes, drop the section.
 - Bolded lead-ins on bullets. Signposts where they fit: *What happened*, *By the
@@ -196,12 +203,16 @@ One reviewer via the Agent tool: `subagent_type: general-purpose`, `model: opus`
 `run_in_background: false`. It stands in for the busy reader doing a fit check on
 under 150 words. Its diagnosis is what you keep, so it gets a strong model. With
 no subagent available, run the checklist yourself as a separate explicit pass.
+Use a fresh reviewer with no conversation history. Give it the draft, the
+recipient's role, and the relevant messages from the destination thread. For a
+new topic, mark it as new. Leave out the source ticket, your research, and
+your intended answer so the reviewer has to infer the meaning from the draft.
 
 ```
 Review this draft Slack message for audience fit. Be terse and concrete.
 
-Audience: [who reads this + what they already know]
-Goal: [inform/ask/decide/unblock] | main point: [one line] | ask: [who/what/when, or "none"]
+Audience: [recipient's role and channel]
+Destination thread: [relevant messages the recipient can see, or "new topic"]
 
 Draft:
 ---
@@ -211,9 +222,10 @@ Draft:
 Standard: Smart Brevity, audience first. The message serves what the reader needs.
 
 Check in order:
-1. Does line 1 alone give the reader the point?
-2. If there is an ask: unmissable, owner + deadline explicit, and leading the
-   message when the message exists to ask?
+1. In one sentence, say who this concerns, what happened and what the reader
+   should take away or do. Flag any part you had to guess.
+2. If there is an ask, is it clear in the opening, with an owner and any
+   deadline? For a new topic, can you tell why this recipient can help?
 3. Exactly one main point?
 4. Anything the reader already knows or does not need? Quote it, say cut.
 5. Jargon or missing context for THIS audience?
@@ -225,12 +237,14 @@ Check in order:
    sender rather than the audience?
 9. Em dashes, greetings, hedges, or closing reassurance to cut?
 
-Return "SHIP" or up to 5 numbered edits, each quoting the text to change and
-giving a replacement. No praise. No full rewrite.
+Return your one-sentence reading, then "SHIP" or up to 5 numbered edits. For
+missing context, say what you needed to know. No praise. No full rewrite.
 ```
 
 ## Step 6: apply and deliver
 
+- Compare the reviewer's reading with the intended point from Step 2. If they
+  guessed wrong, add the missing fact to the message before saving it.
 - Apply the edits you agree with. The reviewer advises, you decide. Trust its
   diagnosis over its remedy: reviewers name what is wrong precisely, including
   social risks, but their fixes for social problems run cosmetic (add a
