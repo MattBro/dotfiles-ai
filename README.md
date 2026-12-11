@@ -14,12 +14,12 @@ claude/
   engineering.md   code style, comments, debug-then-fix, observability, money types
   git-workflow.md  repository routing, pre-push checks, branches, commits, merging, PRs
   git-checkouts.md primary-checkout refresh, worktrees, first-edit rule (laptop only)
-  workspace.md     working-notes layout, PostHog repo and skill pointers
+  workspace.md     working notes, PostHog repos, production access for agents
   secrets-mgmt.md  AWS Secrets Manager / `secrets` CLI workflow
   disagreement.md  push back, don't capitulate; explicit confidence levels
   delegation.md    when to parallelize implementation across sub-agents
   posthog/         PostHog-monorepo-only rules, loaded by hook inside a checkout
-    hogli.md       hogli command routing, PATH shim, pre-push checks, Metabase
+    hogli.md       hogli command routing, PATH shim, pre-push checks
     stack.md       sandboxes, devboxes, Django migrations, Kea
 docs/
   rule-rationale.md  incident stories behind the rules; nothing loads it

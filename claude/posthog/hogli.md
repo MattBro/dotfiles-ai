@@ -19,7 +19,7 @@ Interactive shells get `hogli` from the repo venv via direnv/flox. Agent shells 
 | `pnpm --filter=@posthog/frontend fix` | `hogli lint`, `hogli format:js` |
 | `bin/start-backend` + `bin/start-frontend` | `hogli up -d`, then `hogli wait`, then `hogli down` |
 | `manage.py migrate` | `hogli migrations:up`, `hogli migrations:run`, `hogli migrations:status`, `hogli migrations:sync` |
-| `psql` / `clickhouse client` | `hogli db:pg`, `hogli db:ch` |
+| Local `psql` / `clickhouse client` | `hogli db:pg`, `hogli db:ch` |
 | `docker compose up` | `hogli docker:services:up` |
 | parsing `gh pr checks` by hand | `hogli ci:insights search` / `view` / `plan` |
 | hand-rolled docker/node pruning | `hogli doctor:disk --area docker` |
@@ -30,7 +30,6 @@ Before every push, run `hogli ci:preflight --fix`, then `hogli ci:preflight --st
 
 ## Other commands
 
-- **Prod SQL**: `hogli metabase:login --region us`, then `hogli metabase:databases --region us` for the database id, then `hogli metabase:query --region us --database-id <id> --save out.tsv < query.sql`. This replaces driving the Metabase UI in a browser. Use `--save` so large result sets stay out of the transcript. Regions are `us`, `eu`, `dev`.
 - **Reviewer routing**: `hogli owners:who <path>`, `hogli owners:resolve --json <paths>`, `hogli owners:unowned <prefix>`. Pick PR reviewers for the code actually touched, not one default team.
 - `hogli pr:upload-image <file>` and `hogli pr:upload-video` print SHA-pinned markdown for PR bodies. The target repo is public, so never upload customer data, secrets, or internal-only screenshots.
 - `hogli test:quarantine add|list|remove` parks a flaky test with a tracked entry instead of a silent skip.
