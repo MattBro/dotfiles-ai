@@ -20,12 +20,6 @@ not authorize requesting reviewers. Skip reviewer selection, assignment, and
 review-request checklist items unless Matt explicitly asks for reviewers.
 This guard applies to every step below and any workflow it invokes.
 
-> **In the PostHog monorepo, the repo's own skills supersede parts of this
-> command.** Use `writing-pr-descriptions` for the PR body and
-> `running-ci-preflight` for final checks. They only load when the session started
-> inside the checkout; otherwise read them from
-> `~/dev/posthog/.agents/skills/<name>/SKILL.md`.
-
 ## 1. Get context
 
 Work in the feature-branch worktree. Resolve the destination repository and base branch once. For an existing PR, use its declared base. For a new PR, use the intended target (the parent branch for a stack), falling back to the destination's default branch.
@@ -88,7 +82,7 @@ Re-read the PR's comments right before posting (see `claude/git-workflow.md` →
 
 ## 5. Verify the final commit
 
-Follow the repo's required checks and the [pre-commit and pre-push rules](../claude/git-workflow.md#pre-commit-and-pre-push-checks) on every fix. In the PostHog monorepo, use `running-ci-preflight` and the [hogli rules](../claude/posthog/hogli.md) for preflight, run `hogli test --changed`, and run `pnpm --filter=@posthog/frontend typescript:check` for affected frontend code. Run the full mypy command in the pre-push rules after the last edit, including test-only edits. In other repos, use the project's lint, type checks, and affected tests.
+Follow the repo's instructions and skills for required checks on every fix. Outside the PostHog monorepo, also follow the [personal Git workflow](../claude/git-workflow.md) and run the project's lint, type checks, and affected tests.
 
 After review fixes, bot fixes, and any formatter edits, confirm the required checks cover the final tree. Push the verified changes and confirm the PR head matches the verified commit. If the head or target changes, fetch the declared base again, recompute the merge base, inspect the new diff, refresh ownership if paths changed, and rerun affected checks. Report any failed or missing checks and unresolved findings.
 

@@ -83,22 +83,13 @@ GH_USER=$(gh api user --jq .login)
 
    ### CI status
 
-   - Run `gh pr checks <number> --repo <repo> --json name,state,bucket,link`
-   - **PostHog monorepo: start from `hogli ci:insights` rather than raw job logs.**
-     It aggregates failures across runs and prints a remediation plan, which
-     classifies most failures without fetching a single log:
-     ```bash
-     hogli ci:insights search "<error string>"
-     hogli ci:insights view <insight>
-     hogli ci:insights plan
-     ```
-     The repo's `debugging-ci-failures` skill drives this properly; prefer it
-     when it is loaded.
-   - Classify failures:
-     - **Infra flake** (docker timeout, runner issues, network errors, Shadow story selection, Build Docker image): rerun with `gh run rerun <run_id> --repo <repo> --failed` on the first pass, rather than noting it for later.
-     - **Real failure** (test failures, lint errors, type errors): In the PR's worktree (see Workspace above), read the failing code and fix it. Commit and push the fix. In the PostHog monorepo, run `hogli ci:preflight --fix` before pushing so the next run does not fail on something deterministic.
-     - **Genuinely flaky test** (fails intermittently, passes on rerun): reruns alone leave it flaky for everyone. Follow the repo's `fixing-flaky-tests` skill, and if it cannot be fixed in this PR, park it with `hogli test:quarantine add` rather than leaving CI red.
-   - If CI is still `in_progress`, skip — don't act on it yet. But if there are already-failed jobs alongside `in_progress` ones, rerun the failed jobs immediately.
+   In the PostHog monorepo, follow the repo's `debugging-ci-failures` skill. Use `fixing-flaky-tests` for intermittent failures.
+
+   For other repos, run `gh pr checks <number> --repo <repo> --json name,state,bucket,link`. Act on failed jobs even while others are running.
+
+   - For infrastructure failures, rerun failed jobs with `gh run rerun <run_id> --repo <repo> --failed` on the first pass.
+   - For test, lint, or type errors, fix the failing code in the PR's worktree, verify the fix, then commit and push.
+   - For intermittent test failures, follow the repo's flaky test guidance.
 
    ### Merge conflicts
 
@@ -111,17 +102,9 @@ GH_USER=$(gh api user --jq .login)
      - Commit the merge and push (`git push`)
      - Include in notification: "Resolved merge conflict with master (merged master)"
 
-   ### Merge queue (PostHog/posthog)
+   ### PostHog monorepo merge queue
 
-   Every `PostHog/posthog` PR lands through the Trunk merge queue. The repo's `merging-prs` skill owns the enqueue and failure loop: read `~/dev/posthog/.agents/skills/merging-prs/SKILL.md` when the session did not start in the checkout. Trunk publishes no check run. Its state is the first line of the `trunk-io[bot]` sticky comment on the PR, or `trunk merge status <number>`.
-
-   - "Waiting to start tests" or "Running tests" means the PR is queued. Leave it alone and keep watching.
-   - When Trunk reports a failure or drops the PR, classify it like a CI failure:
-     - **A required check was cancelled** (zero runtime, replaced by a newer run on the same `trunk-merge/pr-<n>/...` branch) or an infra flake: not a code problem. Rerun cancelled runs on the PR head.
-     - **"Could not start testing because there was a merge conflict"**: merge master, resolve, and push. For a Django migration number clash, run `python manage.py rebase_migration posthog`. If the push dismissed the approval, request stamphog again.
-     - **A real test failure on the queue branch**: fix it on the PR branch.
-   - **Never enqueue or re-enqueue without Matt's explicit approval for this PR in this conversation.** An earlier "merge it" does not cover a re-queue after new commits or a queue failure. Fix what you can, then report why it dropped and that it is ready to re-queue, and wait.
-   - Re-read the PR's comments before posting `/trunk merge`, so you never post a duplicate.
+   Follow the repo's `merging-prs` skill for queue status and failures. Never enqueue or re-enqueue without Matt's explicit approval for this PR in this conversation. If the PR drops out of the queue, get fresh approval before re-enqueuing.
 
    ### Review comments
 
@@ -217,7 +200,7 @@ After each pass, check if the PR is fully healthy:
 - CI: all checks passing (not `in_progress`, not failing)
 - Comments: no unresolved comments (inline, review body, or conversation) from humans or bots that `@$GH_USER` hasn't replied to
 - Merge conflicts: `mergeStateStatus` is not `DIRTY`
-- Merge queue (PostHog/posthog): if the PR is queued, it merged or Trunk's drop was reported; a queued PR is not done until one of those happens
+- Merge queue (PostHog monorepo): if the PR is queued, it merged or Trunk's drop was reported; a queued PR is not done until one of those happens
 
 In the Claude desktop app, Auto-fix does the waiting:
 
@@ -262,5 +245,5 @@ Only end your turn when the PR is fully healthy or you have a genuine escalation
   - Examples of bad replies: "Great suggestion! I've refactored the code to extract a helper function, which improves maintainability.", "You're absolutely right — I've updated the implementation to use direct key access for better fail-fast behavior."
 - Never force push
 - Make separate commits for each fix (don't bundle unrelated fixes)
-- Run lint / type checks before committing fixes (per `CLAUDE.md` pre-commit checks)
+- Outside the PostHog monorepo, run lint and type checks before committing fixes.
 - When in doubt, **fix it carefully and flag it** — a noisy escalation is expensive (it trains the user to ignore notifications and defeats the point of the babysitter); a thoughtful fix the user can review in 30s is cheap. The review comment is the reviewer asking for a change — default to making that change.

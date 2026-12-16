@@ -6,8 +6,9 @@ Working files live in `~/dev/.claude/docs/`, organized by project. Project dirs 
 
 ## PostHog repos
 
-- My PostHog monorepo rules (hogli, sandboxes, devboxes, migrations, Kea) are in `~/.claude/claude/posthog/`. Read them before working in a PostHog/posthog checkout unless they are already in your context.
-- Repo skills load only in a session started inside the checkout, so start PostHog sessions there. From `~/dev`, read `~/dev/posthog/.agents/skills/<name>/SKILL.md` directly. Its `running-ci-preflight`, `merging-prs`, `writing-pr-descriptions`, `debugging-ci-failures`, `fixing-flaky-tests`, and `establishing-code-ownership` skills supersede my commands. Ones with no local equivalent: `stacking-prs`, `autoresolving-pr-conflicts`, `security-audit`, `qa-frontend`, `run-posthog`, `django-migrations`, `clickhouse-migrations`, `writing-tests`, `writing-kea-logics`.
+**PostHog repository instructions and skills take precedence over my personal rules and commands.** Follow the checkout's `AGENTS.md` or `CLAUDE.md` and any instructions for the directories you touch. If a skill isn't loaded, read `.agents/skills/<name>/SKILL.md` in that checkout.
+
+- My local setup for the monorepo is in `~/.claude/claude/posthog/`. Read it if it isn't already in context.
 - posthog.com lives at `~/dev/posthog.com`; its setup and gotchas are in that repo's `CLAUDE.local.md`.
 
 ## PostHog production access

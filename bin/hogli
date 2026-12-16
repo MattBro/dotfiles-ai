@@ -1,19 +1,4 @@
 #!/usr/bin/env bash
-# hogli PATH shim.
-#
-# hogli only resolves when a repo's venv is active (direnv/flox does that in an
-# interactive shell). Agent shells and any session started outside the repo get
-# nothing, which also makes PostHog's `.husky/pre-push` guard
-# (`command -v hogli`) silently skip `ci:preflight` on every agent push.
-#
-# Walks up from $PWD to the nearest repo carrying a hogli.yaml and runs that
-# repo's own bin/hogli, so a worktree resolves to its own checkout.
-#
-# Runs it from the repo root, because `python -m hogli` puts the cwd on
-# sys.path[0] and posthog/email.py then shadows the stdlib `email` package:
-#   ModuleNotFoundError: No module named 'email.utils'; 'email' is not a package
-# That breaks hogli from every subdirectory, upstream wrapper included. Relative
-# path arguments are rewritten against the root so they survive the cd.
 
 set -euo pipefail
 

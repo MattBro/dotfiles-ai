@@ -22,12 +22,11 @@ Sandboxes are heavy (containers plus volumes). Tear down stale ones when done; `
 
 ## Django migrations
 
-The repo's `/django-migrations` skill applies to every migration. On top of it:
+Follow the repo's `django-migrations` skill. Never hand-write migration files.
 
-- **Always use `python manage.py makemigrations`.** Never hand-write migration files; they end up with wrong dependencies or missing imports.
 - **Never edit a migration after it has been committed.** Add a new one instead. Exception, when not yet shared or deployed: `manage.py migrate app_name <previous>`, delete the file, point `app_name/migrations/max_migration.txt` at the previous migration, then `makemigrations` and `migrate`.
 - **Strongly consider splitting migrations into separate PRs.** They review and merge quickly on their own, deploy earlier, and reduce risk on the feature PR.
-- **Always run safety checks after creating one**: `python manage.py analyze_migration_risk` and `python manage.py makemigrations --check --dry-run`, then `hogli ci:preflight --fix`, which catches migration leaf conflicts against master before CI does.
+- After generating a migration, run `python manage.py analyze_migration_risk` and `python manage.py makemigrations --check --dry-run`.
 - **Test both regions** when the migration depends on settings or env vars: `CLOUD_DEPLOYMENT=EU|US python manage.py migrate app_name <n>`.
 
 ## Kea state management

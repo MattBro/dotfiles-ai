@@ -12,14 +12,14 @@ CLAUDE.md          thin root file, @-imports the sub-files below
 claude/
   slack.md         never send, always draft; Smart Brevity format
   engineering.md   code style, comments, debug-then-fix, observability, money types
-  git-workflow.md  repository routing, pre-push checks, branches, commits, merging, PRs
+  git-workflow.md  repository routing, branches, commits, merging, PRs
   git-checkouts.md primary-checkout refresh, worktrees, first-edit rule (laptop only)
   workspace.md     working notes, PostHog repos, production access for agents
   secrets-mgmt.md  AWS Secrets Manager / `secrets` CLI workflow
   disagreement.md  push back, don't capitulate; explicit confidence levels
   delegation.md    when to parallelize implementation across sub-agents
   posthog/         PostHog-monorepo-only rules, loaded by hook inside a checkout
-    hogli.md       hogli command routing, PATH shim, pre-push checks
+    hogli.md       PATH shim and local hogli shortcuts
     stack.md       sandboxes, devboxes, Django migrations, Kea
 docs/
   rule-rationale.md  incident stories behind the rules; nothing loads it
@@ -41,8 +41,7 @@ skills/            personal skills (all go to ~/.claude/skills/; compatible ones
 output-styles/     system-prompt styles (symlinked into ~/.claude/output-styles/)
   readable.md      plain engineering English: answer first, no invented jargon or metaphors
 bin/               PATH shims (symlinked into ~/.local/bin/)
-  hogli            resolves hogli from the nearest hogli.yaml, so agent shells and
-                   the PostHog pre-push hook can find it outside an activated venv
+  hogli            resolves hogli from the nearest hogli.yaml in agent shells
   disk-guard       hourly launchd job, silent: below 40 GB free it clears caches
                    and nix garbage; below 30 GB it removes worktrees idle 3d and
                    strips deps idle 1d; below 20 GB, deps idle 4h; below 10 GB,

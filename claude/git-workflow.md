@@ -10,10 +10,9 @@ Before deciding how to ship, identify the repository from its Git remote owner/n
 
 For personal projects, **finish on the remote default branch without a PR or reviewer requests**, unless I explicitly ask for a PR. Keep task worktrees, lint, tests, and other applicable checks. After checks pass, fetch the destination, integrate any new default-branch commits into the task branch, resolve conflicts and rerun affected checks, then push the task HEAD to the remote default branch with a normal fast-forward push. Refresh the primary checkout afterward. This personal landing flow is authorized without another merge-approval question. Never force-push or bypass branch protection; if protection requires a PR, report the blocker. Never assign personal-project reviewers, including bots, unless I explicitly request them; asking for a PR alone is not that request.
 
-## Pre-commit and pre-push checks
+## Before committing
 
 - Outside the PostHog monorepo, lint before committing in repos with lint configs: `pnpm run lint` (`--fix` to auto-fix) for JS/TS, `ruff check . --fix && ruff format .` for Python.
-- In the PostHog monorepo, run `hogli lint` and `hogli format` before committing and `hogli ci:preflight --fix` before every push. Don't rely on the pre-push hook: it skips preflight when `hogli` is not on PATH. Preflight's type check is advisory; run `uv run mypy --cache-fine-grained .` after the final edit, counting test-only edits.
 - If hooks fail with `command not found` (e.g. `pnpm`), commit through flox: `flox activate -- bash -c "git commit -m 'message'"`.
 
 ## CI size budgets: never raise them
@@ -30,9 +29,9 @@ For personal projects, **finish on the remote default branch without a PR or rev
 
 **Never arm auto-merge or merge a PR into its base without checking with me first.** Before asking, sweep the PR for unaddressed review comments, human and bot (greptile, veria), and address or answer them. Then tell me what's outstanding, or that nothing is, and wait for my go. A prior "ready to merge" covers only the PRs it named, not re-arms after new commits or comments. Updating a branch from its base needs no approval: merge master in whenever it unblocks CI or clears a conflict, and say so.
 
-Every `posthog/posthog` PR merges through the Trunk merge queue, not `gh pr merge`. After my go, comment `/trunk merge` or add the `trunk-merge-queue-submit` label; removing the label dequeues.
+For the PostHog monorepo, follow the repo's `merging-prs` skill after my approval.
 
-**Re-read a PR's comments immediately before posting one**, since a colleague may have posted the same thing while you worked. If the comment you were about to write already exists (a duplicate `/trunk merge`, "fixed in abc123", or bot reply), say so and post nothing.
+**Re-read a PR's comments immediately before posting one**, since a colleague may have posted the same thing while you worked. If the comment you were about to write already exists (a fix confirmation or bot reply), say so and post nothing.
 
 ## Pull requests
 
@@ -40,7 +39,7 @@ Every `posthog/posthog` PR merges through the Trunk merge queue, not `gh pr merg
 - **Create PRs only via `/pr-ready`**, never bare `gh pr create`. It owns draft status, reviewer assignment, the template, the self-review, and the pre-PR checklists. Assign reviewers only after marking the PR ready, never on a draft.
 - **In the Claude desktop app, turn on Auto-fix for every PR you open or babysit, without asking.** This line is my standing request for that switch. Call `mcp__ccd_pr__set_monitor` with `auto_fix: true` and the PR URL when the PR exists. If `mcp__ccd_pr__get_status` does not report the PR, bind it with `mcp__ccd_pr__bind_pr` first. Never offer Auto-fix in a question or a button. While Auto-fix is on, do not poll CI and do not use `/loop`.
 - Use `gh` for everything else, including `gh pr edit <number> --add-reviewer <username>`.
-- Titles use Conventional Commits with a **lowercase** type: `feat|fix|refactor|perf|test|docs|style|build|ci|chore|revert: Description`.
+- Unless the repo specifies a title format, use Conventional Commits with a **lowercase** type (`feat|fix|refactor|perf|test|docs|style|build|ci|chore|revert`).
 - When addressing a specific review comment, add that person as a reviewer, subject to the personal-project reviewer restriction above.
 
 ### PR descriptions
