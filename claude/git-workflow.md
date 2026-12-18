@@ -44,11 +44,9 @@ For the PostHog monorepo, follow the repo's `merging-prs` skill after my approva
 
 ### PR descriptions
 
-In the PostHog monorepo, its `writing-pr-descriptions` skill sets the format and length.
+Follow the `writing-pr-descriptions` skill in every repo. Only the PostHog monorepo ships it, so elsewhere read `~/dev/posthog/.agents/skills/writing-pr-descriptions/SKILL.md`. Keep the headings from the repo's own template, if it has one.
 
-In other repos, follow the repo's template and writing guidance. Where they leave room for judgment, aim for 150 words of visible prose for a routine change. Lead with who is affected and what changes for them. Give extra space to a tradeoff, risk or recovery step the reviewer needs to understand. Summarize what testing verified in one sentence and link detailed evidence when useful.
-
-On every push, keep the description current. Rewrite the affected section and remove superseded details. Leave the sequence of review fixes in the review threads.
+**Reopen the skill before every edit and check the whole body, not just the part you changed.** Replace old details instead of appending new ones.
 
 ## Replying to PR comments
 
