@@ -24,9 +24,9 @@ Step order matters. Compression protects whatever the draft already emphasizes,
 so audience need comes first; compression also rewrites claims, so facts get
 re-checked after it, against source.
 
-**Never send or schedule a Slack message.** Create new drafts with
-`slack_send_message_draft`. Edit a saved draft only when Matt asks for a
-revision. Follow the shared Slack instructions in `claude/slack.md`.
+**Never send or schedule a Slack message.** Save drafts with
+`slack_send_message_draft`, only after Matt approves the text in chat. Follow
+the shared Slack instructions in `claude/slack.md`.
 
 ## Step 0: proportionality and register
 
@@ -250,11 +250,10 @@ missing context, say what you needed to know. No praise. No full rewrite.
   social risks, but their fixes for social problems run cosmetic (add a
   compliment) where the real fix is structural (own it in the lede).
 - One round only. Re-review only if the goal itself changed.
-- For a revision, open the existing draft in Slack's **Drafts & sent** and use
-  **Edit draft**. Keep a channel draft in its channel and a thread reply in the
-  same thread. Never create a second draft for a revision. Reopen the draft to
-  verify the saved text and destination.
-- Print the saved text in chat with its channel and, for a reply, its thread.
+- Print the final text in chat with its channel and, for a reply, its thread.
+  Save it once Matt approves the wording, exactly as approved.
+- For a revision, print the new text and ask Matt to delete the old draft. Save
+  the new one to the same channel or thread after Matt confirms both.
 - If the review or your own reflection surfaces a scope problem (wrong channel,
   an ask Matt never made, a decision that isn't yours to announce), stop and
   raise it instead of writing the draft.

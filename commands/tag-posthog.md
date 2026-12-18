@@ -60,7 +60,7 @@ When you're done, post your findings as a reply in this Slack thread so I can se
    - `PostHog/charts` — k8s charts
    Default is `PostHog/posthog` if the task wording makes the repo obvious; otherwise ask.
 3. Format the message per the convention above.
-4. Save it with `slack_send_message_draft` to `C0AKRM9P6VD` and print the text in chat. Matt sends it.
+4. Print the text in chat. After Matt approves it, save it with `slack_send_message_draft` to `C0AKRM9P6VD`. Matt sends it.
 5. The @posthog agent ignores messages sent through the Slack MCP (they carry a "Sent using Claude" footer), so a message Matt sends himself is what starts the task. If the agent does not reply "Working on task…" in the thread, Matt tags a bare `@PostHog` in the thread.
 
 ## When not to use

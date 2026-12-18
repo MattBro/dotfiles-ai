@@ -5,8 +5,7 @@
 **Never send or schedule a Slack message through any tool or interface.** I
 send it myself. A request to "send X to #channel" means draft X for #channel.
 
-Limit Slack writes to creating a new draft with `slack_send_message_draft`
-and editing an existing draft when I ask. Show me the saved text in chat.
+Limit Slack writes to creating a draft with `slack_send_message_draft`.
 
 ## No DMs
 
@@ -15,22 +14,20 @@ aimed at one person. Post it in the channel that owns the topic, top-level
 with an @-mention of that person, or in the thread where the topic already
 lives.
 
-## Revising a saved draft
+## Agree the text, then save once
 
-When I ask you to revise a saved draft, use browser controls in Slack's web
-app or computer use in its desktop app. Open **Drafts & sent**. Match the
-existing text, workspace, channel, and parent thread if it is a reply. If
-more than one draft fits, ask which one I mean.
+Show me the final text in chat with its channel and any thread. Save it only
+after I approve the wording, and save exactly what I approved. Then ask me to
+check it in **Drafts & sent**, because Slack can replace its text with a local
+copy.
 
-Choose **Edit draft** on that entry and change only the requested content.
-Keep a top-level draft in its channel and a reply in its original thread.
-Return to **Drafts & sent** and reopen the draft to verify the saved text and
-destination. Leave it unsent. Never create a second draft for a revision.
+Slack's MCP cannot list, edit, or delete drafts. To revise a saved draft, show
+me the new text in chat and ask me to delete the old draft. After I approve the
+text and confirm the deletion, save a new draft to the same channel or thread.
+Never edit or delete a draft through a browser or the desktop app.
 
-If you cannot identify, edit, or verify the draft, tell me where you stopped
-and show the revised text in chat. After creating a new top-level draft, ask
-me to check it in **Drafts & sent** because Slack can replace its text with a
-local copy.
+If saving fails with `attached_draft_exists`, nothing was saved. Show me the
+text and ask me to delete the unsent draft in that channel or thread.
 
 ## Format
 
