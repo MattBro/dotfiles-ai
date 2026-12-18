@@ -684,5 +684,4 @@ done
 success "install complete"
 echo
 echo "Required env vars (add to your shell rc if you use the related commands):"
-echo "  export SLACK_BABYSITTER_WEBHOOK='https://hooks.slack.com/services/...'"
 echo "  export REVIEW_REPOS='owner1/repo1 owner2/repo2'"

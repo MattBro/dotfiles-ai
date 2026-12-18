@@ -62,11 +62,11 @@ Add a read-only specialist when the diff raises a distinct question, such as whe
 
 For auth changes, check exception details exposed to clients, redirect validation, rate limits, and secret logging where applicable. For billing changes, check monetary types, pricing or limits, and exception reporting.
 
-Verify findings against the diff, prioritize by impact, and fix in-scope defects. The implementing agent owns fail-before-fix evidence for every new test, including tests added for bot feedback. Where evidence is missing, keep the test in place, temporarily remove its fix in the task worktree, run the test, and restore the fix. Confirm the test failed for the expected reason and passes with the fix. Strengthen the test and repeat if it passed both ways. The reviewers inspect the evidence and flag gaps.
+Verify findings against the diff, prioritize by impact, and fix in-scope defects. The implementing agent owns fail-before-fix evidence for every new test, including tests added for review feedback. Where evidence is missing, keep the test in place, temporarily remove its fix in the task worktree, run the test, and restore the fix. Confirm the test failed for the expected reason and passes with the fix. Strengthen the test and repeat if it passed both ways. The reviewers inspect the evidence and flag gaps.
 
-## 4. Answer bot review comments
+## 4. Check human and bot review comments
 
-Read what the bot reviewers (greptile-apps, coderabbitai, veria, graphite-app, copilot) posted on the draft. Findings with no thread, such as ones outside the diff, land in review bodies and conversation comments, so read all three:
+Read inline threads, review bodies and conversation comments. Include outdated threads and feedback attached to approvals.
 
 ```bash
 gh api --paginate repos/ORG/REPO/pulls/NUMBER/comments
@@ -74,19 +74,17 @@ gh api --paginate repos/ORG/REPO/pulls/NUMBER/reviews
 gh api --paginate repos/ORG/REPO/issues/NUMBER/comments
 ```
 
-Fix each finding that holds up, then reply without asking: what was fixed, linking the commit once it is on the remote, or why the suggestion was declined, with the evidence. Reply to an inline comment in its thread with `gh api repos/ORG/REPO/pulls/NUMBER/comments/COMMENT_ID/replies -f body='...'`. Answer the findings with no thread in one PR conversation comment (`gh pr comment NUMBER`), quoting and linking each one above its answer (see `claude/git-workflow.md` → Replying to PR comments). Skip summaries and status notes that add no finding of their own.
-
-Hold a reply when it needs Matt's call: it makes a product or policy decision, changes the PR's scope, commits Matt to future work, disagrees with a position a human reviewer took, or answers a security-sensitive finding. Draft those and list them in the report.
-
-Re-read the PR's comments right before posting (see `claude/git-workflow.md` → Merging PRs), and follow the reply rules in `/babysit-pr` for tone and commit links. If no bot has reviewed yet, say so in the report.
+Check each actionable comment against the current code and fix issues that hold up. Track unanswered items for step 5, including fixes already pushed. Skip duplicate or settled feedback and summaries with no new request.
 
 ## 5. Verify the final commit
 
 Follow the repo's instructions and skills for required checks on every fix. Outside the PostHog monorepo, also follow the [personal Git workflow](../claude/git-workflow.md) and run the project's lint, type checks, and affected tests.
 
-After review fixes, bot fixes, and any formatter edits, confirm the required checks cover the final tree. Push the verified changes and confirm the PR head matches the verified commit. If the head or target changes, fetch the declared base again, recompute the merge base, inspect the new diff, refresh ownership if paths changed, and rerun affected checks. Report any failed or missing checks and unresolved findings.
+After review fixes and any formatter edits, confirm the required checks cover the final tree. Push the verified changes and confirm the PR head matches the verified commit. If the head or target changes, fetch the declared base again, recompute the merge base, inspect the new diff, refresh ownership if paths changed, and rerun affected checks. Report any failed or missing checks and unresolved findings.
 
 Check the lowercase Conventional Commit title. Update the PR description against the final diff using the guidance in step 2. For repos using the default guidance, include screenshots for frontend changes and describe any manual check in enough detail to reproduce it.
+
+Follow [Replying to PR comments](../claude/git-workflow.md#replying-to-pr-comments). Repeat step 4 after pushing, even if the first pass found nothing. On Matt’s PRs, reply directly to each unanswered human and bot request under those rules. Re-read immediately before posting, reply in the original thread and link the pushed fix when applicable. Verify the replies on GitHub. Report any replies held for Matt and any failures to post.
 
 ## 6. Report and stop: never mark ready without an explicit go
 

@@ -27,15 +27,13 @@ For personal projects, **finish on the remote default branch without a PR or rev
 
 ## Merging PRs
 
-**Never arm auto-merge or merge a PR into its base without checking with me first.** Before asking, sweep the PR for unaddressed review comments, human and bot (greptile, veria), and address or answer them. Then tell me what's outstanding, or that nothing is, and wait for my go. A prior "ready to merge" covers only the PRs it named, not re-arms after new commits or comments. Updating a branch from its base needs no approval: merge master in whenever it unblocks CI or clears a conflict, and say so.
+**Never arm auto-merge or merge a PR into its base without checking with me first.** Before asking, sweep the PR for unaddressed review comments, human and bot (greptile, veria), and address or answer them under the reply rules below. Then tell me what's outstanding, or that nothing is, and wait for my go. A prior "ready to merge" covers only the PRs it named, not re-arms after new commits or comments. Updating a branch from its base needs no approval: merge master in whenever it unblocks CI or clears a conflict, and say so.
 
 For the PostHog monorepo, follow the repo's `merging-prs` skill after my approval.
 
-**Re-read a PR's comments immediately before posting one**, since a colleague may have posted the same thing while you worked. If the comment you were about to write already exists (a fix confirmation or bot reply), say so and post nothing.
-
 ## Pull requests
 
-- **Never post PR comments without being asked.** Exception: on my PRs, reply to bot review comments unless the reply needs my call (the test is in `/pr-ready`).
+- **On PRs I author, replying to reviewers is part of the fix.** Follow "Replying to PR comments" below. Other PR comments, including reviews of someone else's PR, need my explicit request.
 - **Create PRs only via `/pr-ready`**, never bare `gh pr create`. It owns draft status, reviewer assignment, the template, the self-review, and the pre-PR checklists. Assign reviewers only after marking the PR ready, never on a draft.
 - **In the Claude desktop app, turn on Auto-fix for every PR you open or babysit, without asking.** This line is my standing request for that switch. Call `mcp__ccd_pr__set_monitor` with `auto_fix: true` and the PR URL when the PR exists. If `mcp__ccd_pr__get_status` does not report the PR, bind it with `mcp__ccd_pr__bind_pr` first. Never offer Auto-fix in a question or a button. While Auto-fix is on, do not poll CI and do not use `/loop`.
 - Use `gh` for everything else, including `gh pr edit <number> --add-reviewer <username>`.
@@ -50,10 +48,21 @@ Follow the `writing-pr-descriptions` skill in every repo. Only the PostHog monor
 
 ## Replying to PR comments
 
-Only inline review comments have threads.
+When fixing, preparing or maintaining my PRs, **post replies to both human and bot reviewers without waiting for a separate request**. This includes work outside a PR command. A request to check status or summarize feedback is read-only.
 
-- **Inline comment:** reply in its thread with `gh api repos/OWNER/REPO/pulls/NUMBER/comments/COMMENT_ID/replies -f body='...'`.
-- **Conversation comment or review body:** there is no thread. Post with `gh pr comment`, and write the context into the body, since nothing else ties your reply to what it answers:
+Confirm the target repository and PR number. Check that `gh pr view NUMBER --repo OWNER/REPO --json author --jq .author.login` matches `gh api user --jq .login` before replying automatically.
+
+1. Check inline threads, review bodies and conversation comments for unanswered feedback. Include outdated lines and comments attached to approvals. Paginate GitHub GraphQL `reviewThreads` and check `isResolved` because REST comments omit it. Skip resolved threads, duplicates, acknowledgments and summaries with no new finding.
+2. Once you verify a fix and confirm it is on the remote, reply where it was requested. Say what changed in a sentence and link the fix with `[SHORT_SHA](https://github.com/OWNER/REPO/pull/NUMBER/commits/FULL_SHA)`. For a description change, point to the updated section. For a question or a finding that doesn't apply, give the verified answer and evidence.
+3. **Re-read the PR comments immediately before each post.** If someone already gave the same answer, skip it. Leave resolution to the reviewer unless I ask you to resolve threads.
+4. Read back the replies on GitHub. Repeat the sweep after pushing and before reporting completion or asking to merge, even if the first pass found nothing. Flag anything still unanswered, including posting failures.
+
+**Ask me only when the reply itself needs my judgment** about a product or policy decision, a scope change, a future commitment, a disagreement with a human reviewer or disclosure of sensitive details. Show me the full proposed reply in chat, including any tag and quote. A factual confirmation of a verified fix is fine even on a security-related PR. Do not claim an open risk is resolved.
+
+Only inline review comments have threads. Use the top-level comment ID even when answering a follow-up.
+
+- **Inline comment:** reply in its thread with `gh api repos/OWNER/REPO/pulls/NUMBER/comments/ROOT_COMMENT_ID/replies -f body='...'`.
+- **Conversation comment or review body:** there is no thread. Post with `gh pr comment NUMBER --repo OWNER/REPO`, and write the context into the body, since nothing else ties your reply to what it answers:
 
   ```markdown
   @author
@@ -62,5 +71,4 @@ Only inline review comments have threads.
   The reply.
   ```
 
-  Keep the blank line after the quote, or the reply renders inside it. Quote only as much as it takes for the exchange to read on its own, and drop the `@` from names inside the quote so only the first line pings anyone. For a bot, replace the `@author` line with a link to its comment, since a mention can set it off again.
-- Show me a reply for approval as the full body, tag and quote included.
+  Keep the blank line after the quote, or the reply renders inside it. Quote only as much as it takes for the exchange to read on its own, and drop the `@` from names inside the quote so only the first line pings anyone. Group related findings from review bodies into one reply. For a bot, replace the `@author` line with a link to its comment, since a mention can set it off again.

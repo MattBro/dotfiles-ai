@@ -41,23 +41,7 @@ Entirely best-effort — if the matcher finds nothing or anything errors, procee
 
 ## Notification setup
 
-Notifications use a Slack webhook from your environment. Set this once in your shell rc:
-
-```bash
-export SLACK_BABYSITTER_WEBHOOK="https://hooks.slack.com/services/..."
-```
-
-If unset, skip the Slack step but still send the macOS notification on escalations.
-
-Send Slack notifications with:
-
-```bash
-if [ -n "$SLACK_BABYSITTER_WEBHOOK" ]; then
-  curl -s -X POST -H 'Content-type: application/json' \
-    --data '{"text":"<message>"}' \
-    "$SLACK_BABYSITTER_WEBHOOK"
-fi
-```
+Report updates and requests for Matt’s decision in this chat. Follow the [Slack rules](../claude/slack.md). Never send or schedule a Slack message.
 
 Trigger macOS notification for escalations:
 
@@ -77,7 +61,7 @@ GH_USER=$(gh api user --jq .login)
    - A full URL: `https://github.com/OWNER/REPO/pull/12345`
    - A `repo#number`: `OWNER/REPO#12345`
 
-   Extract the repo (`owner/name`) and PR number.
+   Extract the repo (`owner/name`) and PR number. Compare `gh pr view <number> --repo <repo> --json author --jq .author.login` with `$GH_USER` to check PR ownership.
 
 2. Check CI and review comments:
 
@@ -111,14 +95,15 @@ GH_USER=$(gh api user --jq .login)
    - Fetch reviews: `gh api --paginate repos/<owner>/<repo>/pulls/<number>/reviews`
    - Fetch review comments: `gh api --paginate repos/<owner>/<repo>/pulls/<number>/comments`
    - Fetch conversation comments: `gh api --paginate repos/<owner>/<repo>/issues/<number>/comments`
-   - Look at ALL comments (both human and bot reviewers like greptile-apps, graphite-app) that `@$GH_USER` hasn't replied to yet
-   - A review body or conversation comment has no thread: it counts as replied to once a later `@$GH_USER` comment addresses it. Skip anything that asks for nothing, such as status notes, bot recaps, and banter
+   - Include actionable human and bot feedback, even in outdated threads and approvals. Check earlier replies for both resolved points and new follow-ups. Skip duplicates, settled feedback, and summaries with no new request.
 
-3. For each unresolved comment, decide what to do as described below.
+3. For each unanswered comment, check whether a fix already landed on the PR branch. If so, verify the fix. Otherwise, decide what to do as described below.
+
+4. Follow [Replying to PR comments](../claude/git-workflow.md#replying-to-pr-comments). Repeat the sweep after pushing. On Matt’s PRs, answer each actionable item after verifying the pushed fix or confirming the answer against the current code. Re-read immediately before posting. Reply in each original thread with a link to the fix when applicable. Also answer review bodies and conversation comments. Verify the replies on GitHub before reporting completion.
 
 ## Deciding what to do with a comment
 
-For each unresolved comment, spawn one agent (in parallel across comments) that reads the comment and the surrounding code and proposes a fix that answers three questions:
+For each comment that still needs investigation, spawn one agent (in parallel across comments) that reads the comment and the surrounding code and proposes a fix that answers three questions:
 
 - What is the simplest change that addresses the comment?
 - What is the reviewer concerned about, and does the fix cover any deeper issue they are hinting at?
@@ -136,9 +121,9 @@ Escalation bar is HIGH. Only escalate when:
 
 Do NOT escalate for:
 
-- "This is security-sensitive" — write a careful fix with strong assertions and flag your reasoning in the Slack summary. The user can review the diff.
+- "This is security-sensitive" — write a careful fix with strong assertions and flag your reasoning in the chat summary. The user can review the diff.
 - "A naive fix could be insufficient" — then write a non-naive fix.
-- "I'm not 100% sure which approach is better" — pick one, commit it, note the alternative in the Slack summary.
+- "I'm not 100% sure which approach is better" — pick one, commit it, note the alternative in the chat summary.
 - "The reviewer might have meant X or Y" — pick the more thorough interpretation and do that.
 
 ### Trivial fixes
@@ -152,7 +137,7 @@ Skip deliberation entirely — just fix them directly:
 
 ## Notification format
 
-After processing the PR, send a Slack notification with what happened.
+Report what changed in chat. Include links to posted replies, the full text of any replies held for Matt’s decision and any failures to post.
 
 **Every comment reference MUST include a direct GitHub URL (`html_url`)** so the user can click through. Fetch `html_url` from the comments API when gathering comments. Never just link to the PR — link to the specific comment.
 
@@ -166,7 +151,7 @@ owner/repo#12345 — feat: add thing
 - Fixed lint error (import ordering) — <link to commit on GitHub>
 - Addressed @reviewer comment about helper function
   <direct link to the specific comment, e.g. https://github.com/OWNER/REPO/pull/12345#discussion_r1234567>
-  Suggested reply: "Extracted into _resolve_resource_response helper."
+  <direct link to the posted reply>
 ```
 
 When you DO fix something non-trivial or security-sensitive, tell the user what you did and what's worth double-checking, so they can review a concrete diff instead of answering a question:
@@ -191,14 +176,14 @@ owner/repo#12345 — feat: add thing
   This is a product decision — affects what the feature does, not how it's implemented
 ```
 
-If nothing needs attention (CI green, no unresolved comments), stay silent — don't send a notification.
+If no action was taken and nothing needs attention, stay silent.
 
 ## Loop until done
 
 After each pass, check if the PR is fully healthy:
 
 - CI: all checks passing (not `in_progress`, not failing)
-- Comments: no unresolved comments (inline, review body, or conversation) from humans or bots that `@$GH_USER` hasn't replied to
+- Comments: every actionable item on Matt’s PR has a verified reply or was already settled. Surface any blocked replies to Matt.
 - Merge conflicts: `mergeStateStatus` is not `DIRTY`
 - Merge queue (PostHog monorepo): if the PR is queued, it merged or Trunk's drop was reported; a queued PR is not done until one of those happens
 
@@ -228,13 +213,7 @@ Only end your turn when the PR is fully healthy or you have a genuine escalation
 
 - Always work in the PR branch's worktree, never the main checkout (this also enables parallel `/babysit-prs`)
 - Follow `CLAUDE.md` commit and code style guidelines (no unnecessary comments, conventional commits, etc.)
-- Format every reply, posted or drafted, per `claude/git-workflow.md` → Replying to PR comments. The opening tag or link and the quote on a threadless reply don't count against the length limits below
-- For **bot reviewer comments**: Post replies directly to GitHub unless the reply needs the user's call (the test is in `/pr-ready`). Reply in the comment's thread with `gh api repos/<owner>/<repo>/pulls/<number>/comments/<comment_id>/replies`, or in the PR conversation when the finding has no thread. Keep replies short: say what was done, or why the suggestion was skipped, with the evidence. Draft the replies that need the user's call and include them in the Slack notification; leave the rest out of it unless the action is non-obvious.
-- For **human reviewer comments**:
-  - **Straightforward / simple** (you made a clear fix like "added X", "fixed import", "switched to Y"): Post a short reply directly to GitHub. One sentence max — just state what was done.
-  - **Nuanced / ambiguous** (design questions, tradeoffs, questions about behavior, anything where the reply requires judgement or explanation): NEVER post directly. Draft a suggested reply and include it in the Slack notification for the user to review and post manually.
-- When drafting suggested replies, keep them short and human, per the reply-review rules below.
-- When a reply references a commit (e.g. "fixed in abc123", "done in the latest commit"), link to that commit on GitHub. Format: `[abc123](https://github.com/<owner>/<repo>/pull/<number>/commits/<full_sha>)` — full SHA in the URL, short SHA in the link text. Applies to both directly-posted replies and suggested replies in the Slack notification.
+- Keep replies concise and concrete. A verified fix can usually be confirmed in one sentence.
 - After drafting each suggested reply, spawn a separate agent to review it for AI-sounding language. The reviewer agent should:
   - Flag phrases that sound like AI ("Great catch!", "I've updated the code to...", "This ensures that...", "As suggested, I've...", "I appreciate the feedback")
   - **Never use em dashes** in replies. Use hyphens (-) or restructure the sentence

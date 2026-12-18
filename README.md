@@ -164,19 +164,12 @@ An output style modifies the system prompt, which makes it stickier than `CLAUDE
 
 ## Required env vars
 
-Some commands read secrets/config from your shell. Add to your `~/.zshrc` (or equivalent):
+Set the repositories for `/babysit-prs` in `~/.zshrc` (or equivalent). The command reports in chat and follows the [PR reply rules](claude/git-workflow.md#replying-to-pr-comments).
 
 ```bash
-# Slack webhook for /babysit-pr notifications
-# Create one at https://api.slack.com/apps and route to your DM channel
-export SLACK_BABYSITTER_WEBHOOK="https://hooks.slack.com/services/..."
-
-# Repos that /babysit-prs scans for open PRs
 # Space-separated owner/name pairs
 export REVIEW_REPOS="PostHog/posthog PostHog/posthog-js"
 ```
-
-If a command needs an env var that isn't set, it'll fail loudly with a message telling you which one to set.
 
 ## Safety scan
 
