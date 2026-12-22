@@ -74,6 +74,13 @@ preserving its model, MCP, plugin, trusted-project, and other machine-local
 settings. The result is loaded with Codex's strict config validation. Re-run
 after pulling updates; the operation is idempotent.
 
+Claude Code uses its own permissions for PostHog writes, including deletes
+and experiment launches. The installer sets `env.POSTHOG_MCP_EXEC_GATE_DISABLE`
+to `"1"` in `~/.claude/settings.json` to skip the [PostHog plugin's extra
+prompt](https://github.com/PostHog/ai-plugin#write-approval). It preserves
+other settings. Run `./install.sh --claude-settings-only --uninstall` to
+restore the plugin's prompts until the next install.
+
 Each install regenerates `~/.codex/AGENTS.md` from the root `codex/AGENTS.md`,
 because Codex does not expand these repo-local `@` imports. Codex shares the
 compatible engineering, Slack, git, PostHog, secrets, disagreement, briefing,
@@ -107,6 +114,7 @@ Granular installs:
 ```bash
 ./install.sh --codex-only
 ./install.sh --claude-md-only
+./install.sh --claude-settings-only
 ./install.sh --commands-only
 ./install.sh --output-styles-only
 ./install.sh --status-line-only

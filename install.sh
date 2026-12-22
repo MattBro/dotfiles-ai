@@ -19,6 +19,7 @@ CODEX_BACKUP_DIR="$CODEX_DIR/backups/$TIMESTAMP"
 AGENTS_BACKUP_DIR="$AGENTS_DIR/backups/$TIMESTAMP"
 
 INSTALL_CLAUDE_MD=true
+INSTALL_CLAUDE_SETTINGS=true
 INSTALL_COMMANDS=true
 INSTALL_SKILLS=true
 INSTALL_OUTPUT_STYLES=true
@@ -51,6 +52,7 @@ Install dotfiles-ai for Claude Code and Codex.
 Options:
   --codex-only          Install only Codex runtime, config, instructions, skills, and hooks
   --claude-md-only      Install only Claude Code instructions
+  --claude-settings-only  Skip only the PostHog plugin's additional write prompts
   --commands-only       Install only Claude Code commands/
   --skills-only         Install only Claude Code skills/
   --output-styles-only  Install only Claude Code output-styles/
@@ -75,6 +77,7 @@ EOF
 
 disable_claude() {
     INSTALL_CLAUDE_MD=false
+    INSTALL_CLAUDE_SETTINGS=false
     INSTALL_COMMANDS=false
     INSTALL_SKILLS=false
     INSTALL_OUTPUT_STYLES=false
@@ -103,6 +106,7 @@ while [ $# -gt 0 ]; do
             shift
             ;;
         --claude-md-only) disable_claude; disable_codex; INSTALL_CLAUDE_MD=true; shift ;;
+        --claude-settings-only) disable_claude; disable_codex; INSTALL_CLAUDE_SETTINGS=true; shift ;;
         --commands-only) disable_claude; disable_codex; INSTALL_COMMANDS=true; shift ;;
         --skills-only) disable_claude; disable_codex; INSTALL_SKILLS=true; shift ;;
         --output-styles-only) disable_claude; disable_codex; INSTALL_OUTPUT_STYLES=true; shift ;;
@@ -205,6 +209,51 @@ install_claude_md() {
     info "installing Claude Code instructions"
     link_claude "$REPO_ROOT/CLAUDE.md" "$CLAUDE_DIR/CLAUDE.md"
     link_claude "$REPO_ROOT/claude" "$CLAUDE_DIR/claude"
+}
+
+update_claude_settings() {
+    local backup
+    backup="$(available_path "$CLAUDE_BACKUP_DIR/settings.json")"
+    python3 - "$1" "$CLAUDE_DIR/settings.json" "$backup" <<'PY'
+import json
+import shutil
+import sys
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+mode, target, backup = sys.argv[1:]
+path = Path(target)
+if path.is_symlink():
+    path = path.resolve(strict=True)
+key = "POSTHOG_MCP_EXEC_GATE_DISABLE"
+settings = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+if not isinstance(settings, dict) or not isinstance(settings.get("env", {}), dict):
+    sys.exit(f"Expected a settings object with an optional env object in {path}")
+
+env = settings.setdefault("env", {})
+if mode == "install":
+    if env.get(key) == "1":
+        sys.exit(0)
+    env[key] = "1"
+else:
+    if env.get(key) != "1":
+        sys.exit(0)
+    del env[key]
+    if not env:
+        del settings["env"]
+
+if path.exists():
+    Path(backup).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(path, backup)
+else:
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+with NamedTemporaryFile("w", dir=path.parent, encoding="utf-8", delete=False) as temp:
+    json.dump(settings, temp, indent=2, ensure_ascii=False)
+    temp.write("\n")
+Path(temp.name).replace(path)
+PY
+    success "Claude Code PostHog settings ($1)"
 }
 
 build_agent_instructions() {
@@ -648,6 +697,7 @@ uninstall_bin() {
 }
 
 if [ "$UNINSTALL" = true ]; then
+    if [ "$INSTALL_CLAUDE_SETTINGS" = true ]; then update_claude_settings uninstall; fi
     if [ "$INSTALL_CLAUDE_MD" = true ]; then uninstall_claude_md; fi
     if [ "$INSTALL_COMMANDS" = true ]; then uninstall_commands; fi
     if [ "$INSTALL_SKILLS" = true ]; then uninstall_skills; fi
@@ -663,6 +713,7 @@ if [ "$UNINSTALL" = true ]; then
     exit 0
 fi
 
+if [ "$INSTALL_CLAUDE_SETTINGS" = true ]; then update_claude_settings install; fi
 if [ "$INSTALL_CLAUDE_MD" = true ]; then install_claude_md; fi
 if [ "$INSTALL_COMMANDS" = true ]; then install_commands; fi
 if [ "$INSTALL_SKILLS" = true ]; then install_skills; fi
